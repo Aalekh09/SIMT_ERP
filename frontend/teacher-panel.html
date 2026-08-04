@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Panel - Saha Institute</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .teacher-panel {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .teacher-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .teacher-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .teacher-info h3 {
+            margin: 0 0 5px 0;
+            font-size: 1.3em;
+        }
+        
+        .teacher-info p {
+            margin: 3px 0;
+            opacity: 0.9;
+        }
+        
+        .teacher-stats {
+            text-align: center;
+        }
+        
+        .total-students {
+            font-size: 2em;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .batch-section {
+            padding: 20px;
+        }
+        
+        .batch-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .batch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .batch-name {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .batch-timing {
+            background: #007bff;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .student-card {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .student-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .student-details {
+            font-size: 0.85em;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .no-students {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-style: italic;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        
+        .back-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .back-btn:hover {
+            background: #5a6268;
+            color: white;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Larger, more professional modal for assignment */
+        .modal-content.modal-lg {
+            max-width: 900px;
+            width: min(92vw, 900px);
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.3em;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+        
+        .close-btn:hover {
+            background-color: rgba(255,255,255,0.2);
+        }
+        
+        .form-grid {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select {
+            padding: 12px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+        }
+        
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        
+        .btn-primary, .btn-secondary {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .action-buttons .btn-primary,
+        .action-buttons .btn-secondary {
+            padding: 12px 24px;
+            font-size: 15px;
+        }
+
+        /* Assignment modal polish */
+        #assignStudentModal .modal-header h3 {
+            font-size: 1.35em;
+            letter-spacing: 0.2px;
+        }
+
+        #assignStudentModal .form-grid {
+            padding: 22px 22px 18px;
+        }
+
+        #assignStudentModal .form-group label {
+            font-size: 0.95em;
+            color: #334155;
+        }
+
+        #assignStudentModal .form-actions .btn-primary,
+        #assignStudentModal .form-actions .btn-secondary {
+            padding: 12px 22px;
+            font-size: 15px;
+            border-radius: 8px;
+        }
+
+        #assignStudentModal input[type="text"],
+        #assignStudentModal select {
+            border-radius: 10px;
+        }
+
+        #assignStudentModal #studentSearch {
+            font-size: 16px; /* better mobile typing */
+        }
+
+        @media (max-width: 768px) {
+            .teacher-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .students-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                width: 95%;
+                margin: 10px;
+            }
+
+            .modal-content.modal-lg {
+                width: 96%;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="header-info">
+                <h1>Saha Institute of Management & Technology</h1>
+                <p>Teacher Panel</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="side-panel">
+            <div class="student-section">
+                <h4>Navigation</h4>
+                <a href="dashboard.html" class="tab-btn">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="index.html" class="tab-btn">
+                    <i class="fas fa-users"></i>
+                    <span>Students</span>
+                </a>
+                <a href="teacher-panel.html" class="tab-btn active">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span>Teacher Panel</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="content-panel">
+            <div class="tab-content active">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <h2><i class="fas fa-chalkboard-teacher"></i> Teacher Panel</h2>
+                        <p>Manage teachers, assign students, and view reports</p>
+                    </div>
+                </div>
+
+                <div class="teacher-panel">
+        <!-- Action Buttons -->
+        <div class="action-buttons" style="margin-bottom: 20px;">
+            <button class="btn-primary" onclick="showAddTeacherModal()">
+                <i class="fas fa-user-plus"></i> Add New Teacher
+            </button>
+            <button class="btn-secondary" onclick="showAssignStudentModal()">
+                <i class="fas fa-user-tag"></i> Assign Student to Teacher
+            </button>
+            <button class="btn-secondary" onclick="loadTeacherPanel()">
+                <i class="fas fa-rotate-right"></i> Refresh
+            </button>
+        </div>
+        
+        <div id="loading" class="loading">
+            <i class="fas fa-spinner fa-spin"></i> Loading teacher data...
+        </div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        
+        <div id="teachers-container"></div>
+        
+        <!-- Add Teacher Modal -->
+        <div id="addTeacherModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-user-plus"></i> Add New Teacher</h3>
+                    <button class="close-btn" onclick="closeAddTeacherModal()">&times;</button>
+                </div>
+                <form id="addTeacherForm" class="form-grid">
+                    <div class="form-group">
+                        <label for="teacherName">Teacher Name *</label>
+                        <input type="text" id="teacherName" required placeholder="Enter teacher name">
+                    </div>
+                    <div class="form-group">
+                        <label for="teacherEmail">Email Address *</label>
+                        <input type="email" id="teacherEmail" required placeholder="Enter email address">
+                    </div>
+                    <div class="form-group">
+                        <label for="teacherPhone">Phone Number *</label>
+                        <input type="tel" id="teacherPhone" required placeholder="Enter phone number" pattern="[0-9]{10}">
+                    </div>
+                    <div class="form-group">
+                        <label for="teacherSubject">Subject *</label>
+                        <input type="text" id="teacherSubject" required placeholder="Enter subject">
+                    </div>
+                    <div class="form-group">
+                        <label for="teacherStatus">Status *</label>
+                        <select id="teacherStatus" required>
+                            <option value="">Select Status</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="INACTIVE">Inactive</option>
+                            <option value="ON_LEAVE">On Leave</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-save"></i> Add Teacher
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="closeAddTeacherModal()">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Assign Student Modal -->
+        <div id="assignStudentModal" class="modal" style="display: none;">
+            <div class="modal-content modal-lg">
+                <div class="modal-header">
+                    <h3><i class="fas fa-user-tag"></i> Assign Student to Teacher</h3>
+                    <button class="close-btn" onclick="closeAssignStudentModal()">&times;</button>
+                </div>
+                <form id="assignStudentForm" class="form-grid">
+                    <div class="form-group">
+                        <label for="selectTeacher">Select Teacher *</label>
+                        <select id="selectTeacher" required>
+                            <option value="">Loading teachers...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="studentPicker">Student (Search & Select) *</label>
+                        <input type="text" id="studentPicker" list="studentOptions" placeholder="Type roll / name / father / phone..." autocomplete="off" required>
+                        <datalist id="studentOptions"></datalist>
+                        <input type="hidden" id="selectedStudentId" value="">
+                        <small class="form-text">Type to search, then pick one item from the list.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="createNewBatch">
+                            <input type="checkbox" id="createNewBatch" onchange="toggleBatchFields()">
+                            Create New Timing for this Student (optional)
+                        </label>
+                    </div>
+                    <div id="batchFields" style="display: none;">
+                        <div class="form-group">
+                            <label for="batchStartTime">Student Timing Start</label>
+                            <input type="time" id="batchStartTime">
+                        </div>
+                        <div class="form-group">
+                            <label for="batchEndTime">Student Timing End</label>
+                            <input type="time" id="batchEndTime">
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-link"></i> Assign Student
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="closeAssignStudentModal()">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Use same API base pattern as main app (avoid localhost loopback in production)
+        const API_BASE = window.API_BASE || 'https://aalekhapi.sahaedu.in';
+        let _allStudentsForTeacherAssign = [];
+        let _studentLabelToId = new Map();
+
+        async function loadTeacherPanel() {
+            try {
+                const response = await fetch(`${API_BASE}/api/teachers/with-students`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const teachers = await response.json();
+                displayTeachers(teachers);
+                
+            } catch (error) {
+                console.error('Error loading teacher panel:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').textContent = 
+                    'Error loading teacher data. Please make sure the backend server is running.';
+            }
+        }
+        
+        function displayTeachers(teachers) {
+            const container = document.getElementById('teachers-container');
+            const loading = document.getElementById('loading');
+            
+            loading.style.display = 'none';
+            
+            if (teachers.length === 0) {
+                container.innerHTML = '<div class="no-students">No teachers found in the system.</div>';
+                return;
+            }
+            
+            container.innerHTML = teachers.map(teacher => {
+                // Handle both 'id' and 'teacherId' field names for compatibility
+                const teacherId = teacher.teacherId || teacher.id;
+                
+                return `
+                <div class="teacher-card">
+                    <div class="teacher-header">
+                        <div class="teacher-info">
+                            <h3>
+                                <a href="teacher-details.html?teacherId=${teacherId}" style="color:white; text-decoration:none; border-bottom:1px solid rgba(255,255,255,0.35);">
+                                    ${teacher.teacherName || teacher.name}
+                                </a>
+                            </h3>
+                            <p><i class="fas fa-book"></i> ${teacher.subject}</p>
+                            <p><i class="fas fa-envelope"></i> ${teacher.email}</p>
+                            <p><i class="fas fa-phone"></i> ${teacher.phone}</p>
+                        </div>
+                        <div class="teacher-stats">
+                            <span class="total-students">${teacher.totalStudents}</span>
+                            Total Students
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <button class="btn-secondary" style="padding:8px 12px;" onclick="confirmDeleteTeacher(${teacherId}, '${(teacher.teacherName || teacher.name || '').replace(/'/g, "\\'")}')">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="batch-section">
+                        ${
+                            (teacher.students && teacher.students.length > 0)
+                                ? `
+                                    <div class="students-grid">
+                                        ${teacher.students.map(student => `
+                                            <div class="student-card">
+                                                <div class="student-name">${student.name}</div>
+                                                <div class="student-details">
+                                                    <div><i class="fas fa-id-card"></i> Roll: STU${String(student.id).padStart(4, '0')}</div>
+                                                    ${student.fatherName ? `<div><i class="fas fa-user"></i> Father: ${student.fatherName}</div>` : ``}
+                                                    <div><i class="fas fa-book"></i> ${student.courses || ''}</div>
+                                                    <div><i class="fas fa-envelope"></i> ${student.email || ''}</div>
+                                                    <div><i class="fas fa-phone"></i> ${student.phoneNumber || ''}</div>
+                                                    <div><i class="fas fa-clock"></i> ${formatTime(student.timingStartTime)} - ${formatTime(student.timingEndTime)}</div>
+                                                    ${student.admissionDate ? `<div><i class="fas fa-calendar"></i> Admission: ${new Date(student.admissionDate).toLocaleDateString()}</div>` : ``}
+                                                </div>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                `
+                                : '<div class="no-students">No students assigned to this teacher yet.</div>'
+                        }
+                    </div>
+                </div>
+            `;
+        }).join('');
+        }
+        
+        function formatTime(timeString) {
+            if (!timeString) return 'N/A';
+            try {
+                const [hours, minutes] = timeString.split(':');
+                const h = parseInt(hours);
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const displayHours = h > 12 ? h - 12 : h;
+                return `${displayHours}:${minutes} ${ampm}`;
+            } catch (e) {
+                return timeString;
+            }
+        }
+        
+        // Modal Functions
+        function showAddTeacherModal() {
+            document.getElementById('addTeacherModal').style.display = 'flex';
+        }
+
+        function closeAddTeacherModal() {
+            document.getElementById('addTeacherModal').style.display = 'none';
+            document.getElementById('addTeacherForm').reset();
+        }
+
+        function showAssignStudentModal() {
+            document.getElementById('assignStudentModal').style.display = 'flex';
+            loadTeachersAndStudents();
+        }
+
+        function closeAssignStudentModal() {
+            document.getElementById('assignStudentModal').style.display = 'none';
+            document.getElementById('assignStudentForm').reset();
+            document.getElementById('batchFields').style.display = 'none';
+        }
+
+        function toggleBatchFields() {
+            const checkbox = document.getElementById('createNewBatch');
+            const batchFields = document.getElementById('batchFields');
+            batchFields.style.display = checkbox.checked ? 'block' : 'none';
+        }
+
+        // Load teachers and students for assignment modal
+        async function loadTeachersAndStudents() {
+            try {
+                // Load teachers
+                const teachersResponse = await fetch(`${API_BASE}/api/teachers`);
+                const teachers = await teachersResponse.json();
+                
+                const teacherSelect = document.getElementById('selectTeacher');
+                teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+                teachers.forEach(teacher => {
+                    const option = document.createElement('option');
+                    option.value = teacher.id;
+                    option.textContent = `${teacher.name} (${teacher.subject})`;
+                    teacherSelect.appendChild(option);
+                });
+
+                // Load students
+                const studentsResponse = await fetch(`${API_BASE}/api/students`);
+                const students = await studentsResponse.json();
+                _allStudentsForTeacherAssign = Array.isArray(students) ? students : [];
+                
+                // Build datalist for a single professional "search+select" field
+                const datalist = document.getElementById('studentOptions');
+                const picker = document.getElementById('studentPicker');
+                const hidden = document.getElementById('selectedStudentId');
+                if (datalist) datalist.innerHTML = '';
+                _studentLabelToId = new Map();
+
+                _allStudentsForTeacherAssign.forEach(student => {
+                    const roll = `STU${String(student.id).padStart(4, '0')}`;
+                    const father = student.fatherName ? ` | Father: ${student.fatherName}` : '';
+                    const phone = student.phoneNumber ? ` | ${student.phoneNumber}` : '';
+                    const course = student.courses ? ` | ${student.courses}` : '';
+                    const label = `${roll} | ${student.name}${father}${phone}${course}`.trim();
+                    _studentLabelToId.set(label, String(student.id));
+
+                    if (datalist) {
+                        const opt = document.createElement('option');
+                        opt.value = label;
+                        datalist.appendChild(opt);
+                    }
+                });
+
+                // Reset selection state whenever we open modal/load data
+                if (picker) picker.value = '';
+                if (hidden) hidden.value = '';
+
+            } catch (error) {
+                console.error('Error loading data for assignment:', error);
+                alert('Failed to load teachers and students. Please try again.');
+            }
+        }
+
+        function syncSelectedStudentId() {
+            const picker = document.getElementById('studentPicker');
+            const hidden = document.getElementById('selectedStudentId');
+            if (!picker || !hidden) return;
+
+            const val = (picker.value || '').trim();
+            hidden.value = _studentLabelToId.get(val) || '';
+        }
+
+        // Delete teacher from teacher panel (also deletes teacher's batches per backend policy)
+        async function confirmDeleteTeacher(teacherId, teacherName) {
+            const ok = confirm(`Delete teacher "${teacherName}"?\n\nThis will also delete that teacher's batches and unassign students from those batches.`);
+            if (!ok) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/teachers/${teacherId}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error(`Delete failed with status ${res.status}`);
+                alert('Teacher deleted successfully.');
+                loadTeacherPanel();
+            } catch (e) {
+                console.error(e);
+                alert('Failed to delete teacher. Please try again.');
+            }
+        }
+
+        // Handle add teacher form submission
+        document.getElementById('addTeacherForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const teacherData = {
+                name: document.getElementById('teacherName').value,
+                email: document.getElementById('teacherEmail').value,
+                phone: document.getElementById('teacherPhone').value,
+                subject: document.getElementById('teacherSubject').value,
+                status: document.getElementById('teacherStatus').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/teachers`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(teacherData)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to add teacher');
+                }
+
+                closeAddTeacherModal();
+                loadTeacherPanel(); // Refresh the teacher panel
+                alert('Teacher added successfully!');
+                
+            } catch (error) {
+                console.error('Error adding teacher:', error);
+                alert('Failed to add teacher. Please try again.');
+            }
+        });
+
+        // Handle assign student form submission
+        document.getElementById('assignStudentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const teacherId = document.getElementById('selectTeacher').value;
+            syncSelectedStudentId();
+            const studentId = document.getElementById('selectedStudentId').value;
+            const createNewBatch = document.getElementById('createNewBatch').checked;
+
+            try {
+                if (!teacherId) {
+                    alert('Please select a teacher.');
+                    return;
+                }
+                if (!studentId) {
+                    alert('Please select a student from the list.');
+                    return;
+                }
+                // Assign student directly to teacher
+                const assignRes = await fetch(`${API_BASE}/api/teachers/${teacherId}/students/${studentId}`, {
+                    method: 'POST'
+                });
+                if (!assignRes.ok) throw new Error('Failed to assign student to teacher');
+
+                // Optional: update student timing on assignment (stored on student; no batch needed)
+                if (createNewBatch) {
+                    const student = _allStudentsForTeacherAssign.find(s => String(s.id) === String(studentId));
+                    if (student) {
+                        student.timingStartTime = document.getElementById('batchStartTime').value || null;
+                        student.timingEndTime = document.getElementById('batchEndTime').value || null;
+
+                        const putRes = await fetch(`${API_BASE}/api/students/${studentId}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(student)
+                        });
+                        if (!putRes.ok) {
+                            alert('Assigned to teacher, but failed to update student timing.');
+                        }
+                    }
+                }
+
+                closeAssignStudentModal();
+                loadTeacherPanel(); // Refresh the teacher panel
+                alert('Student assigned to teacher successfully!');
+                
+            } catch (error) {
+                console.error('Error assigning student:', error);
+                alert('Failed to assign student. Please try again.');
+            }
+        });
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', loadTeacherPanel);
+
+        // Keep hidden studentId in sync with the chosen label
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.id === 'studentPicker') {
+                syncSelectedStudentId();
+            }
+        });
+
+        // Load teacher batches when teacher changes
+        document.addEventListener('change', (e) => {
+            if (e.target && e.target.id === 'createNewBatch') {
+                // no-op; toggleBatchFields handles UI
+            }
+        });
+    </script>
+</body>
+</html>

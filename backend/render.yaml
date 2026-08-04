@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: saha-erp-backend
+    env: java
+    plan: starter
+    buildCommand: ./mvnw -DskipTests package
+    startCommand: java -jar target/student-management-0.0.1-SNAPSHOT.jar
+    envVars:
+      - key: JAVA_VERSION
+        value: 17
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: JDBC_DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: UPLOAD_DIR
+        value: /tmp/uploads

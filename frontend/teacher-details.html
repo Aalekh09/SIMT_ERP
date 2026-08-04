@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Details - Saha Institute</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .details-wrap { padding: 20px; max-width: 1400px; margin: 0 auto; }
+        .card { background:#fff; border-radius:12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); overflow:hidden; margin-bottom:16px; }
+        .card-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:#fff; padding:18px 20px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+        .card-header h3 { margin:0; font-size: 1.3em; }
+        .meta { opacity:0.95; font-size:0.95em; line-height:1.5; }
+        .stats { text-align:right; min-width:180px; }
+        .big { font-size:2.1em; font-weight:700; line-height:1; display:block; }
+        .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin: 0 0 16px 0; }
+        .table { width:100%; border-collapse:collapse; }
+        .table th, .table td { padding:10px 12px; border-bottom:1px solid #eef2f7; text-align:left; vertical-align:top; }
+        .table th { background:#f8fafc; font-weight:700; color:#334155; }
+        .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:0.85em; background:#e2e8f0; color:#334155; }
+        .subtle { color:#64748b; font-size:0.95em; }
+        .loading { padding: 40px; text-align:center; color:#64748b; }
+        .error { background:#f8d7da; color:#721c24; padding:15px; border-radius:8px; margin: 10px 0; }
+        @media print {
+            .side-panel, .toolbar, .tab-btn, header { display:none !important; }
+            .main-container, .content-panel { margin:0 !important; padding:0 !important; }
+            .details-wrap { padding:0 !important; }
+            .card { box-shadow:none !important; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="header-info">
+                <h1>Saha Institute of Management & Technology</h1>
+                <p>Teacher Details</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <div class="side-panel">
+            <div class="student-section">
+                <h4>Navigation</h4>
+                <a href="dashboard.html" class="tab-btn">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="index.html" class="tab-btn">
+                    <i class="fas fa-users"></i>
+                    <span>Students</span>
+                </a>
+                <a href="teacher-panel.html" class="tab-btn active">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span>Teacher Panel</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="content-panel">
+            <div class="tab-content active">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <h2><i class="fas fa-user"></i> Teacher Details</h2>
+                        <p class="subtle" id="pageSubTitle">Loading...</p>
+                    </div>
+                </div>
+
+                <div class="details-wrap">
+                    <div class="toolbar">
+                        <a class="btn-secondary" href="teacher-panel.html" style="text-decoration:none;">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                        <button class="btn-secondary" onclick="window.print()">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                        <button class="btn-primary" onclick="exportTeacherCsv()">
+                            <i class="fas fa-file-export"></i> Export CSV
+                        </button>
+                    </div>
+
+                    <div id="loading" class="loading">
+                        <i class="fas fa-spinner fa-spin"></i> Loading teacher report...
+                    </div>
+                    <div id="error" class="error" style="display:none;"></div>
+                    <div id="content" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Use same API base pattern as main app (avoid localhost loopback in production)
+        const API_BASE = window.API_BASE || 'https://aalekhapi.sahaedu.in';
+        let _teacherReport = null;
+
+        function getTeacherIdFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const v = params.get('teacherId');
+            return v ? String(v) : '';
+        }
+
+        function formatTime(t) {
+            if (!t) return 'N/A';
+            try {
+                const parts = String(t).split(':');
+                const h = parseInt(parts[0], 10);
+                const m = parts[1] ?? '00';
+                const ampm = h >= 12 ? 'PM' : 'AM';
+                const hh = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+                return `${hh}:${m} ${ampm}`;
+            } catch (e) { return String(t); }
+        }
+
+        function safeDate(d) {
+            if (!d) return '';
+            try { return new Date(d).toLocaleDateString(); } catch (e) { return String(d); }
+        }
+
+        async function loadTeacherDetails() {
+            const teacherId = getTeacherIdFromUrl();
+            if (!teacherId) {
+                document.getElementById('loading').style.display = 'none';
+                const err = document.getElementById('error');
+                err.style.display = 'block';
+                err.textContent = 'Missing teacherId in URL.';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/teachers/with-students`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const list = await res.json();
+
+                _teacherReport = (Array.isArray(list) ? list : []).find(t => {
+                const currentTeacherId = t.teacherId || t.id;
+                return String(currentTeacherId) === String(teacherId);
+            });
+                if (!_teacherReport) throw new Error('Teacher not found.');
+
+                renderTeacherDetails(_teacherReport);
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading').style.display = 'none';
+                const err = document.getElementById('error');
+                err.style.display = 'block';
+                err.textContent = 'Failed to load teacher report. Make sure backend is running on port 4455.';
+            }
+        }
+
+        function renderTeacherDetails(t) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+
+            document.getElementById('pageSubTitle').textContent = `${t.teacherName || t.name} • ${t.subject || ''}`.trim();
+
+            const allStudents = Array.isArray(t.students) ? t.students : [];
+
+            document.getElementById('content').innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3>${t.teacherName || t.name}</h3>
+                            <div class="meta">
+                                <div><i class="fas fa-book"></i> ${t.subject || 'N/A'}</div>
+                                <div><i class="fas fa-envelope"></i> ${t.email || 'N/A'}</div>
+                                <div><i class="fas fa-phone"></i> ${t.phone || 'N/A'}</div>
+                                <div><span class="badge">${t.status || 'N/A'}</span></div>
+                            </div>
+                        </div>
+                        <div class="stats">
+                            <span class="big">${t.totalStudents ?? allStudents.length}</span>
+                            <div>Total Students</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="padding:16px 20px;">
+                        <h3 style="margin:0 0 10px 0;"><i class="fas fa-clock"></i> Student Timings</h3>
+                        <div class="subtle">Timing is stored per student. Teachers are assigned individually (no batch required).</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="padding:16px 20px;">
+                        <h3 style="margin:0 0 10px 0;"><i class="fas fa-id-card"></i> Students (Full Details)</h3>
+                        ${allStudents.length === 0 ? `<div class="subtle">No students assigned.</div>` : `
+                            <table class="table" id="studentsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Roll</th>
+                                        <th>Name</th>
+                                        <th>Father</th>
+                                        <th>Phone</th>
+                                        <th>Email</th>
+                                        <th>Course</th>
+                                        <th>Timing</th>
+                                        <th>Admission</th>
+                                        <th>Shift To</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${allStudents.map(s => `
+                                        <tr>
+                                            <td>STU${String(s.id).padStart(4,'0')}</td>
+                                            <td><strong>${s.name || ''}</strong></td>
+                                            <td>${s.fatherName || ''}</td>
+                                            <td>${s.phoneNumber || ''}</td>
+                                            <td>${s.email || ''}</td>
+                                            <td>${s.courses || ''}</td>
+                                            <td>${formatTime(s.timingStartTime)} - ${formatTime(s.timingEndTime)}</td>
+                                            <td>${safeDate(s.admissionDate)}</td>
+                                            <td>
+                                                <select data-shift-select="${s.id}" class="shift-select">
+                                                    <option value="">Select teacher...</option>
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="shiftStudent(${t.teacherId || t.id}, ${s.id})">
+                                                    <i class="fas fa-right-left"></i> Shift
+                                                </button>
+                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="unassignStudent(${s.id})">
+                                                    <i class="fas fa-link-slash"></i> Unassign
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            // Populate shift dropdowns
+            populateShiftTeacherOptions(t.teacherId || t.id);
+        }
+
+        function exportTeacherCsv() {
+            if (!_teacherReport) return;
+            const students = Array.isArray(_teacherReport.students) ? _teacherReport.students : [];
+            const rows = [];
+            rows.push([
+                'TeacherId','TeacherName','Subject','TeacherEmail','TeacherPhone','Status',
+                'StudentId','Roll','StudentName','FatherName','Phone','Email','Courses','TimingStart','TimingEnd','AdmissionDate'
+            ]);
+
+            if (students.length === 0) {
+                rows.push([
+                    _teacherReport.teacherId || _teacherReport.id, _teacherReport.teacherName || _teacherReport.name, _teacherReport.subject, _teacherReport.email, _teacherReport.phone, _teacherReport.status,
+                    '', '', '', '', '', '', '', '', ''
+                ]);
+            } else {
+                students.forEach(s => {
+                    rows.push([
+                        _teacherReport.teacherId || _teacherReport.id, _teacherReport.teacherName || _teacherReport.name, _teacherReport.subject, _teacherReport.email, _teacherReport.phone, _teacherReport.status,
+                        s.id ?? '', `STU${String(s.id).padStart(4,'0')}`, s.name ?? '', s.fatherName ?? '', s.phoneNumber ?? '', s.email ?? '', s.courses ?? '',
+                        s.timingStartTime ?? '', s.timingEndTime ?? '', s.admissionDate ?? ''
+                    ]);
+                });
+            }
+
+            const csv = rows.map(r => r.map(v => {
+                const s = String(v ?? '');
+                const escaped = s.replace(/"/g,'""');
+                return `"${escaped}"`;
+            }).join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `teacher_${_teacherReport.teacherId || _teacherReport.id}_${Date.now()}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function populateShiftTeacherOptions(currentTeacherId) {
+            try {
+                const res = await fetch(`${API_BASE}/api/teachers`);
+                const teachers = await res.json();
+                const list = Array.isArray(teachers) ? teachers : [];
+
+                document.querySelectorAll('select.shift-select').forEach(sel => {
+                    const studentId = sel.getAttribute('data-shift-select');
+                    sel.innerHTML = '<option value="">Select teacher...</option>';
+                    list.forEach(t => {
+                        if (String(t.id) === String(currentTeacherId)) return;
+                        const opt = document.createElement('option');
+                        opt.value = t.id;
+                        opt.textContent = `${t.name} (${t.subject || ''})`.trim();
+                        sel.appendChild(opt);
+                    });
+                    sel.setAttribute('data-student-id', studentId);
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function shiftStudent(currentTeacherId, studentId) {
+            const sel = document.querySelector(`select[data-shift-select="${studentId}"]`);
+            const newTeacherId = sel ? sel.value : '';
+            if (!newTeacherId) {
+                alert('Please select a teacher to shift to.');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE}/api/teachers/${newTeacherId}/students/${studentId}`, {
+                    method: 'PUT'
+                });
+                if (!res.ok) throw new Error('Shift failed');
+                await loadTeacherDetails();
+                alert('Student shifted successfully.');
+            } catch (e) {
+                console.error(e);
+                alert('Failed to shift student.');
+            }
+        }
+
+        async function unassignStudent(studentId) {
+            const ok = confirm('Unassign this student from the teacher?');
+            if (!ok) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/teachers/students/${studentId}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Unassign failed');
+                await loadTeacherDetails();
+                alert('Student unassigned.');
+            } catch (e) {
+                console.error(e);
+                alert('Failed to unassign student.');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadTeacherDetails);
+    </script>
+</body>
+</html>
+
