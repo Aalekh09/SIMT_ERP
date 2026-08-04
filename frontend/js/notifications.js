@@ -62,7 +62,7 @@ class NotificationManager {
     
     async loadStudents() {
         try {
-            const response = await fetch('https://aalekhapi.sahaedu.in/api/students');
+            const response = await fetch(`${window.API_BASE || ''}/api/students`);
             this.students = await response.json();
             
             this.populateCourseSelect();

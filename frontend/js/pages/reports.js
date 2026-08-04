@@ -385,8 +385,8 @@ function showNotification(message, type = 'success') {
 }
 
 // Reports.js - Professional Reports Dashboard
-// Determine API base using global if provided, fallback to production host
-const REPORTS_API_HOST = (window.API_BASE || 'https://aalekhapi.sahaedu.in');
+// Determine API base using global if provided, fallback to the current origin
+const REPORTS_API_HOST = window.API_BASE || '';
 const API_BASE = `${REPORTS_API_HOST}/api/reports`;
 
 // Global pagination instances for reports

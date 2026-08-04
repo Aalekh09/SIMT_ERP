@@ -67,7 +67,7 @@ class MockAPI {
     // Check if real API is available
     static async isRealAPIAvailable() {
         try {
-            const response = await fetch('https://aalekhapi.sahaedu.in/api/students', {
+            const response = await fetch(`${window.API_BASE || ''}/api/students`, {
                 method: 'HEAD',
                 timeout: 2000
             });
@@ -100,7 +100,7 @@ window.apiWrapper = {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout
             
-            const response = await fetch('https://aalekhapi.sahaedu.in/api/students', {
+            const response = await fetch(`${window.API_BASE || ''}/api/students`, {
                 method: 'HEAD',
                 signal: controller.signal
             });
@@ -122,7 +122,7 @@ window.apiWrapper = {
         
         if (isAPIAvailable) {
             try {
-                const response = await fetch(`https://aalekhapi.sahaedu.in${endpoint}`);
+                const response = await fetch(`${window.API_BASE || ''}${endpoint}`);
                 if (response.ok) {
                     return await response.json();
                 }
@@ -154,7 +154,7 @@ window.apiWrapper = {
         
         if (isAPIAvailable) {
             try {
-                const response = await fetch(`https://aalekhapi.sahaedu.in${endpoint}`, {
+                const response = await fetch(`${window.API_BASE || ''}${endpoint}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)

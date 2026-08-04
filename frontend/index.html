@@ -1037,7 +1037,8 @@
     <script src="js/script.js"></script>
     <script>
         // API Base URL (respect existing if already defined by other scripts)
-        window.API_BASE = window.API_BASE || 'https://YOUR_RENDER_BACKEND_URL';
+        // In Vercel production, /api/* is rewritten to the Render backend.
+        window.API_BASE = window.API_BASE || '';
         
         // Sidebar submenu toggle for Certificates
         const certMenuBtn = document.getElementById('certificatesMenuBtn');

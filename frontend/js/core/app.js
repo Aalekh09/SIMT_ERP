@@ -6,7 +6,7 @@
 class App {
     constructor() {
         this.config = {
-            API_BASE_URL: 'https://aalekhapi.sahaedu.in',
+            API_BASE_URL: window.API_BASE || '',
             VERSION: '2.0',
             DEBUG: false
         };

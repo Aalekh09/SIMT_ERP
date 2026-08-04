@@ -82,7 +82,7 @@ class EmailNotificationSystem {
     // Send fee reminder to students with pending payments
     async sendFeeReminders() {
         try {
-            const response = await fetch('https://aalekhapi.sahaedu.in/api/students');
+            const response = await fetch(`${window.API_BASE || ''}/api/students`);
             const students = await response.json();
             
             const pendingStudents = students.filter(student => {

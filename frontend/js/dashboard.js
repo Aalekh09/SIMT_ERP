@@ -12,7 +12,7 @@ if (username) {
 }
 
 // Dynamic API base URL
-const API_BASE = window.API_BASE || 'https://aalekhapi.sahaedu.in';
+const API_BASE = window.API_BASE || '';
 
 // Dashboard state
 let dashboardData = {

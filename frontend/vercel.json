@@ -1,8 +1,8 @@
 {
   "version": 2,
   "routes": [
-    { "src": "/api/(.*)", "dest": "https://YOUR_RENDER_BACKEND_URL/api/$1" },
-    { "src": "/uploads/(.*)", "dest": "https://YOUR_RENDER_BACKEND_URL/uploads/$1" },
+    { "src": "/api/(.*)", "dest": "https://aalekhapi.sahaedu.in/api/$1" },
+    { "src": "/uploads/(.*)", "dest": "https://aalekhapi.sahaedu.in/uploads/$1" },
     { "src": "/(.*)", "dest": "/$1" }
   ]
 }

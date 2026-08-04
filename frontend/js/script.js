@@ -310,7 +310,7 @@ if (username) {
 
 // Local development API base URL
 // Respect pre-defined global API_BASE if present
-const API_BASE = window.API_BASE || 'https://aalekhapi.sahaedu.in';
+const API_BASE = window.API_BASE || '';
 // Replace all API URLs
 const API_URL = API_BASE + '/api/students';
 const PAYMENT_API_URL = API_BASE + '/api/payments';

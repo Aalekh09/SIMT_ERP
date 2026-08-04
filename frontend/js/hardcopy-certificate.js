@@ -359,7 +359,7 @@ function showCertificateDetails(data, certificateId, pdfBlob = null) {
 async function loadExistingCertificates() {
     try {
         console.log('Loading existing certificates...');
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates`);
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates`);
         
         if (response.ok) {
             const certificates = await response.json();
@@ -552,7 +552,7 @@ async function viewCertificateFromTable(certificateId) {
     console.log('Viewing certificate:', certificateId);
     try {
         // Fetch certificate data from backend
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}`);
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}`);
         if (!response.ok) {
             throw new Error('Failed to fetch certificate data');
         }
@@ -561,7 +561,7 @@ async function viewCertificateFromTable(certificateId) {
         // Check if PDF file exists on backend
         if (certificate.pdfFilePath) {
             // Fetch the stored PDF from backend
-            const pdfResponse = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}/pdf`);
+            const pdfResponse = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}/pdf`);
             if (pdfResponse.ok) {
                 const pdfBlob = await pdfResponse.blob();
                 lastGeneratedPDF = pdfBlob;
@@ -588,7 +588,7 @@ async function downloadCertificateFromTable(certificateId) {
     console.log('Downloading certificate:', certificateId);
     try {
         // Fetch certificate data from backend
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}`);
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}`);
         if (!response.ok) {
             throw new Error('Failed to fetch certificate data');
         }
@@ -597,7 +597,7 @@ async function downloadCertificateFromTable(certificateId) {
         // Check if PDF file exists on backend
         if (certificate.pdfFilePath) {
             // Fetch the stored PDF from backend
-            const pdfResponse = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}/pdf`);
+            const pdfResponse = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}/pdf`);
             if (pdfResponse.ok) {
                 const pdfBlob = await pdfResponse.blob();
                 lastGeneratedPDF = pdfBlob;
@@ -638,7 +638,7 @@ async function editCertificateFromTable(certificateId) {
     console.log('Editing certificate:', certificateId);
     try {
         // Fetch certificate data from backend
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}`);
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}`);
         if (!response.ok) {
             throw new Error('Failed to fetch certificate data');
         }
@@ -823,7 +823,7 @@ async function saveCertificateToBackend(data, pdfBlob) {
         
         console.log('Sending certificate data to backend:', certificateData);
         
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates`, {
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -844,7 +844,7 @@ async function saveCertificateToBackend(data, pdfBlob) {
                     const formData = new FormData();
                     formData.append('pdf', pdfBlob, `certificate_${data.registration}.pdf`);
                     
-                    const uploadResponse = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${savedCertificate.id}/upload-pdf`, {
+                    const uploadResponse = await fetch(`${window.API_BASE || ''}/api/certificates/${savedCertificate.id}/upload-pdf`, {
                         method: 'POST',
                         body: formData
                     });

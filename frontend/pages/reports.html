@@ -334,7 +334,7 @@
             const completed = checkbox.checked;
             
             try {
-                const response = await fetch(`https://aalekhapi.sahaedu.in/api/students/${studentId}/complete`, {
+                const response = await fetch(`${window.API_BASE || ''}/api/students/${studentId}/complete`, {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json'
@@ -372,7 +372,7 @@
                 countDiv.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
             }
             
-            fetch('https://aalekhapi.sahaedu.in/api/students')
+            fetch(`${window.API_BASE || ''}/api/students`)
                 .then(response => {
                     if (!response.ok) throw new Error('HTTP error');
                     return response.json();

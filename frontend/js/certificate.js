@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const fullscreenPreviewBtn = document.getElementById('fullscreenPreview');
 
     // Auto-complete student name and auto-fill details
-    const API_BASE = window.API_BASE || 'https://aalekhapi.sahaedu.in';
+    const API_BASE = window.API_BASE || '';
     const studentNameList = document.getElementById('studentNameList');
     let studentsIndex = [];
 

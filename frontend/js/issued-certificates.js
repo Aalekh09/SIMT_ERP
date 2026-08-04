@@ -73,7 +73,7 @@ class IssuedCertificatesManager {
     async loadCertificates() {
         try {
             console.log('Loading certificates...');
-            const response = await fetch('https://aalekhapi.sahaedu.in/api/certificates');
+            const response = await fetch(`${window.API_BASE || ''}/api/certificates`);
             
             if (response.ok) {
                 this.certificates = await response.json();
@@ -503,7 +503,7 @@ async function deleteCertificate(certificateId) {
     }
 
     try {
-        const response = await fetch(`https://aalekhapi.sahaedu.in/api/certificates/${certificateId}`, {
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}`, {
             method: 'DELETE'
         });
 
