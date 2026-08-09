@@ -6,6 +6,10 @@ const endDate = document.getElementById('endDate');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
 
+const apiPageOrigin = window.API_BASE || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4455' : window.location.origin);
+const API_BASE = apiPageOrigin.replace(/\/$/, '');
+const REPORTS_API_BASE = `${API_BASE}/api/reports`;
+
 // Chart instances
 let revenueChart, studentChart, courseChart, paymentMethodChart;
 
@@ -135,7 +139,7 @@ function initializeCharts() {
 async function fetchReportData() {
     try {
         const period = reportPeriod.value;
-        let url = '/api/reports';
+        let url = `${REPORTS_API_BASE}`;
         
         if (period === 'custom') {
             url += `?startDate=${startDate.value}&endDate=${endDate.value}`;
@@ -238,7 +242,7 @@ function switchTab(tabName) {
 // Export report
 function exportReport(format) {
     const period = reportPeriod.value;
-    let url = `/api/reports/export?format=${format}`;
+    let url = `${REPORTS_API_BASE}/export?format=${format}`;
     
     if (period === 'custom') {
         url += `&startDate=${startDate.value}&endDate=${endDate.value}`;
@@ -327,12 +331,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 100);
 });
 
-// Enhanced notification system
+// Enhanced notification system — delegates to global toast if available
 function showNotification(message, type = 'success') {
-    // Remove any existing notifications
-    const existingNotifications = document.querySelectorAll('.notification');
-    existingNotifications.forEach(notif => notif.remove());
-    
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+        return;
+    }
+    // Fallback inline toast
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
     notification.innerHTML = `
@@ -341,53 +346,20 @@ function showNotification(message, type = 'success') {
             <span>${message}</span>
         </div>
     `;
-    
-    // Add styles for the notification
     notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        padding: 16px 24px;
-        background: ${type === 'success' ? 'linear-gradient(135deg, #10b981, #059669)' : 'linear-gradient(135deg, #ef4444, #dc2626)'};
-        color: white;
-        border-radius: 12px;
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-        z-index: 10000;
-        font-weight: 500;
-        transform: translateX(120%);
-        transition: transform 0.3s ease;
-        backdrop-filter: blur(10px);
+        position: fixed; top: 20px; right: 20px; padding: 14px 20px;
+        background: ${type === 'success' ? '#10b981' : '#ef4444'};
+        color: white; border-radius: 10px; box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        z-index: 10000; font-weight: 500; transform: translateX(120%); transition: transform 0.3s ease;
     `;
-    
-    const content = notification.querySelector('.notification-content');
-    content.style.cssText = `
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    `;
-    
+    notification.querySelector('.notification-content').style.cssText = 'display:flex;align-items:center;gap:10px;';
     document.body.appendChild(notification);
-    
-    // Trigger animation
-    setTimeout(() => {
-        notification.style.transform = 'translateX(0)';
-    }, 100);
-    
-    // Remove notification after 4 seconds
+    setTimeout(() => { notification.style.transform = 'translateX(0)'; }, 50);
     setTimeout(() => {
         notification.style.transform = 'translateX(120%)';
-        setTimeout(() => {
-            if (notification.parentNode) {
-                notification.remove();
-            }
-        }, 300);
+        setTimeout(() => { if (notification.parentNode) notification.remove(); }, 300);
     }, 4000);
 }
-
-// Reports.js - Professional Reports Dashboard
-// Determine API base using global if provided, fallback to the current origin
-const REPORTS_API_HOST = window.API_BASE || '';
-const API_BASE = `${REPORTS_API_HOST}/api/reports`;
 
 // Global pagination instances for reports
 let studentAdmissionsPagination = null;
@@ -464,7 +436,7 @@ async function loadAllStudents() {
     }
     
     try {
-        const response = await fetch('http://localhost:4455/api/students');
+        const response = await fetch(`${API_BASE}/api/students`);
         
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -725,7 +697,7 @@ function initializeStudentAdmissionsPagination() {
 // 1. Monthly Student Admissions - Enhanced with Interactive Reports
 async function loadStudentAdmissions() {
     try {
-        const res = await fetch(`${API_BASE}/monthly-student-admissions`);
+        const res = await fetch(`${REPORTS_API_BASE}/monthly-student-admissions`);
         if (!res.ok) throw new Error('Failed to fetch data');
         
         const data = await res.json();
@@ -791,7 +763,7 @@ function initializeMonthlyPaymentsPagination() {
 // 2. Monthly Payments Collected
 async function loadMonthlyPayments() {
     try {
-        const res = await fetch(`${API_BASE}/monthly-payments`);
+        const res = await fetch(`${REPORTS_API_BASE}/monthly-payments`);
         if (!res.ok) throw new Error('Failed to fetch data');
         
         const data = await res.json();
@@ -848,7 +820,7 @@ function initializePendingFeesPagination() {
 // 3. Pending Fees
 async function loadPendingFees() {
     try {
-        const res = await fetch(`${API_BASE}/pending-fees`);
+        const res = await fetch(`${REPORTS_API_BASE}/pending-fees`);
         if (!res.ok) throw new Error('Failed to fetch data');
         
         const data = await res.json();
@@ -910,7 +882,7 @@ async function loadPendingFeesByMonth() {
     countDiv.textContent = '';
     
     try {
-        const response = await fetch(`${API_BASE}/pending-fees-by-month?month=${month}`);
+        const response = await fetch(`${REPORTS_API_BASE}/pending-fees-by-month?month=${month}`);
         const data = await response.json();
         
         if (data.length) {
@@ -940,7 +912,7 @@ async function loadPendingFeesByMonth() {
 
 // 4. Enquiry Summary
 async function loadEnquirySummary() {
-    const res = await fetch(`${API_BASE}/monthly-enquiries`);
+    const res = await fetch(`${REPORTS_API_BASE}/monthly-enquiries`);
     const data = await res.json();
     const tbody = document.querySelector('#enquirySummaryTable tbody');
     tbody.innerHTML = data.map(row => `<tr><td>${row.month}</td><td>${row.totalEnquiries}</td></tr>`).join('');
@@ -1083,7 +1055,7 @@ async function loadStudentsByMonth() {
     countDiv.textContent = '';
     
     try {
-        const response = await fetch(`${API_BASE}/students-by-month?month=${month}`);
+        const response = await fetch(`${REPORTS_API_BASE}/students-by-month?month=${month}`);
         const students = await response.json();
         
         if (students.length === 0) {
@@ -1165,7 +1137,7 @@ async function lookupReceiptNumber() {
     `;
     
     try {
-        const response = await fetch(`${API_BASE}/receipt-lookup?receiptNumber=${encodeURIComponent(receiptNumber)}`);
+        const response = await fetch(`${REPORTS_API_BASE}/receipt-lookup?receiptNumber=${encodeURIComponent(receiptNumber)}`);
         
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`);

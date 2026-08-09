@@ -64,24 +64,6 @@ class App {
             }
             this.notification.error('An unexpected error occurred');
         });
-
-        // Logout functionality
-        this.setupLogoutButton();
-    }
-
-    setupLogoutButton() {
-        const header = document.querySelector('header');
-        if (header && !header.querySelector('.logout-btn')) {
-            const logoutBtn = document.createElement('button');
-            logoutBtn.textContent = 'Logout';
-            logoutBtn.className = 'logout-btn';
-            logoutBtn.onclick = () => {
-                localStorage.removeItem('isLoggedIn');
-                localStorage.removeItem('username');
-                window.location.href = 'login.html';
-            };
-            header.appendChild(logoutBtn);
-        }
     }
 
     loadInitialData() {

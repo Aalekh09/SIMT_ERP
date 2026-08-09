@@ -21,7 +21,8 @@ class MonthlyAdmissionReports {
         this.viewToggleText = document.getElementById('viewToggleText');
         
         // API base URL
-        this.API_BASE = `${window.API_BASE || ''}/api/reports`;
+        const apiOrigin = window.API_BASE || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4455' : window.location.origin);
+        this.API_BASE = `${apiOrigin.replace(/\/$/, '')}/api/reports`;
         
         // Initialize the component
         this.init();

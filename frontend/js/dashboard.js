@@ -8,7 +8,15 @@ if (!localStorage.getItem('isLoggedIn')) {
 // Set username from localStorage
 const username = localStorage.getItem('username');
 if (username) {
-    document.getElementById('username').textContent = username;
+    const usernameEl = document.getElementById('username');
+    if (usernameEl) {
+        usernameEl.textContent = username;
+    }
+
+    const adminNameEl = document.querySelector('.admin-info h3');
+    if (adminNameEl) {
+        adminNameEl.textContent = username;
+    }
 }
 
 // Dynamic API base URL

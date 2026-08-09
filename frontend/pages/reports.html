@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="../js/toast.js"></script>
     <style>
         /* Prevent Roboto font 404s by mapping to local system fonts */
         @font-face {
@@ -25,21 +26,20 @@
     </style>
 </head>
 <body>
-    <header>
-        <div class="header-content">
-            <button class="mobile-menu-toggle" id="mobileMenuToggle">
-                <i class="fas fa-bars"></i>
-            </button>
-            <div class="header-info">
-                <h1>Saha Institute of Management & Technology</h1>
-                <p>Welcome, <span id="username"></span></p>
-            </div>
-        </div>
-    </header>
 
     <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
     <div class="main-container">
         <div class="side-panel">
+            <!-- Brand -->
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div class="sidebar-brand-text">
+                    <h2>Saha ERP</h2>
+                    <span>Admin Panel</span>
+                </div>
+            </div>
             <div class="admin-section">
                 <div class="admin-header">
                     <img src="../uploads/teachers/d.jpg" alt="Admin" class="admin-avatar">
@@ -48,16 +48,14 @@
                         <span class="admin-role">Administrator</span>
                     </div>
                 </div>
-                <div class="admin-menu">
-                </div>
             </div>
             <div class="student-section">
-                <h4>Navigation</h4>
+                <h4>Main</h4>
                 <a href="../dashboard.html" class="tab-btn">
                     <i class="fas fa-tachometer-alt"></i>
                     <span>Dashboard</span>
                 </a>
-                <h4>Student Management</h4>
+                <h4>Students</h4>
                 <a href="../index.html" class="tab-btn">
                     <i class="fas fa-list"></i>
                     <span>List Students</span>
@@ -70,21 +68,25 @@
                     <i class="fas fa-money-bill"></i>
                     <span>Payments</span>
                 </a>
+                <h4>Others</h4>
                 <a href="reports.html" class="tab-btn active">
                     <i class="fas fa-chart-bar"></i>
                     <span>Reports</span>
                 </a>
-
                 <a href="../enquiry.html" class="tab-btn">
                     <i class="fas fa-question-circle"></i>
                     <span>Enquiries</span>
+                </a>
+                <a href="../teacher-panel.html" class="tab-btn">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span>Teacher Panel</span>
                 </a>
                 <a href="../certificate.html" class="tab-btn" id="certificatesMenuBtn">
                     <i class="fas fa-certificate"></i>
                     <span>Certificates</span>
                     <i class="fas fa-chevron-down" style="margin-left:auto;"></i>
                 </a>
-                <div id="certificatesSubMenu" style="display:none;flex-direction:column;margin-left:32px;">
+                <div id="certificatesSubMenu" style="display:none;flex-direction:column;margin-left:24px;">
                     <a href="../certificate.html" class="tab-btn" id="digitalCertBtn">
                         <i class="fas fa-desktop"></i>
                         <span>Digital Certificate</span>
@@ -95,8 +97,30 @@
                     </a>
                 </div>
             </div>
+            <div class="sidebar-footer">
+                <a href="../login.html" class="sidebar-logout" onclick="localStorage.removeItem('isLoggedIn'); localStorage.removeItem('username');">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
         </div>
         <div class="content-panel">
+            <!-- Page Title Bar -->
+            <div class="page-titlebar" id="pageTitlebar">
+                <div class="page-titlebar-left">
+                    <div class="page-titlebar-icon"><i class="fas fa-chart-bar"></i></div>
+                    <div class="page-titlebar-text">
+                        <h1>Reports</h1>
+                        <div class="page-titlebar-breadcrumb"><a href="../dashboard.html">Dashboard</a><span class="crumb-sep">/</span><span>Reports</span></div>
+                    </div>
+                </div>
+                <div class="page-titlebar-right">
+                    <div class="page-titlebar-datetime">
+                        <div class="dt-date" id="titlebar-date"></div>
+                        <div id="titlebar-time"></div>
+                    </div>
+                </div>
+            </div>
             <div class="panel-header">
                 <div class="panel-title">
                     <h2><i class="fas fa-chart-bar"></i> Reports Dashboard</h2>
@@ -322,11 +346,14 @@
             </div>
         </div>
     </div>
+    <script src="../api-config.js"></script>
     <script src="../js/pagination.js"></script>
     <script src="../js/monthUtils.js"></script>
     <script src="../js/monthlyAdmissionReports.js"></script>
     <script src="../js/pages/reports.js"></script>
     <script>
+        const API_BASE = window.API_BASE || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4455' : window.location.origin);
+        
         // === All Students Details Feature ===
         let allStudentsOriginalData = [];
         
@@ -334,7 +361,7 @@
             const completed = checkbox.checked;
             
             try {
-                const response = await fetch(`${window.API_BASE || ''}/api/students/${studentId}/complete`, {
+                const response = await fetch(`${API_BASE}/api/students/${studentId}/complete`, {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json'
@@ -372,7 +399,7 @@
                 countDiv.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
             }
             
-            fetch(`${window.API_BASE || ''}/api/students`)
+            fetch(`${API_BASE}/api/students`)
                 .then(response => {
                     if (!response.ok) throw new Error('HTTP error');
                     return response.json();
@@ -702,5 +729,7 @@
             }
         });
     </script>
+
+<script>(function(){function u(){var d=new Date(),de=document.getElementById('titlebar-date'),te=document.getElementById('titlebar-time');if(de)de.textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});if(te)te.textContent=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});}u();setInterval(u,30000);})();</script>
 </body>
 </html> 

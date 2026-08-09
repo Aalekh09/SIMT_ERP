@@ -11,38 +11,25 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="js/toast.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <header>
-        <div class="header-content">
-            <button class="mobile-menu-toggle" id="mobileMenuToggle">
-                <i class="fas fa-bars"></i>
-            </button>
-            <div class="header-info">
-                <h1>📊 Dashboard - Saha Institute of Management & Technology</h1>
-                <p>Welcome back, <span id="username"></span> 👋</p>
-            </div>
-            <div class="header-actions">
-                <button class="refresh-btn" id="refreshDashboard" title="Refresh Data">
-                    <i class="fas fa-sync-alt"></i>
-                </button>
-                <div class="last-updated">
-                    Last updated: <span id="lastUpdated">--</span>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Theme Toggle Button -->
-    <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode">
-        <i class="fas fa-moon"></i>
-    </button>
 
     <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
     
     <div class="main-container">
         <div class="side-panel" id="sidePanel">
+            <!-- Brand -->
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div class="sidebar-brand-text">
+                    <h2>Saha ERP</h2>
+                    <span>Admin Panel</span>
+                </div>
+            </div>
             <div class="admin-section">
                 <div class="admin-header">
                     <img src="./uploads/teachers/d.jpg" alt="Admin" class="admin-avatar">
@@ -53,11 +40,12 @@
                 </div>
             </div>
             <div class="student-section">
-                <h4>Navigation</h4>
+                <h4>Main</h4>
                 <a href="dashboard.html" class="tab-btn active">
                     <i class="fas fa-tachometer-alt"></i>
                     <span>Dashboard</span>
                 </a>
+                <h4>Management</h4>
                 <a href="index.html" class="tab-btn">
                     <i class="fas fa-users"></i>
                     <span>Students</span>
@@ -66,6 +54,11 @@
                     <i class="fas fa-question-circle"></i>
                     <span>Enquiries</span>
                 </a>
+                <a href="teacher-panel.html" class="tab-btn">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    <span>Teacher Panel</span>
+                </a>
+                <h4>Reports</h4>
                 <a href="pages/reports.html" class="tab-btn">
                     <i class="fas fa-chart-bar"></i>
                     <span>Reports</span>
@@ -75,9 +68,42 @@
                     <span>Certificates</span>
                 </a>
             </div>
+            <div class="sidebar-footer">
+                <a href="login.html" class="sidebar-logout" onclick="localStorage.removeItem('isLoggedIn'); localStorage.removeItem('username');">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
         </div>
 
         <div class="content-area">
+            <!-- Mobile topbar -->
+            <div class="mobile-topbar">
+                <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <span style="font-size:0.9rem;font-weight:600;color:var(--text-primary);">Dashboard</span>
+            </div>
+            <!-- Page Title Bar -->
+            <div class="page-titlebar" id="pageTitlebar">
+                <div class="page-titlebar-left">
+                    <div class="page-titlebar-icon"><i class="fas fa-tachometer-alt"></i></div>
+                    <div class="page-titlebar-text">
+                        <h1>Dashboard</h1>
+                        <div class="page-titlebar-breadcrumb">
+                            <span>Home</span>
+                            <span class="crumb-sep">/</span>
+                            <span>Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-titlebar-right">
+                    <div class="page-titlebar-datetime">
+                        <div class="dt-date" id="titlebar-date"></div>
+                        <div id="titlebar-time"></div>
+                    </div>
+                </div>
+            </div>
             <!-- KPI Cards -->
             <div class="kpi-grid">
                 <div class="kpi-card" id="totalStudentsCard">
@@ -88,7 +114,7 @@
                         <div class="kpi-value" id="totalStudents">
                             <span class="loading-skeleton">--</span>
                         </div>
-                        <div class="kpi-label">👨‍🎓 Total Students</div>
+                        <div class="kpi-label">Total Students</div>
                         <div class="kpi-trend" id="studentsTrend">
                             <i class="fas fa-arrow-up"></i>
                             <span>--</span>
@@ -104,7 +130,7 @@
                         <div class="kpi-value" id="monthlyRevenue">
                             <span class="loading-skeleton">--</span>
                         </div>
-                        <div class="kpi-label">💰 Monthly Revenue</div>
+                        <div class="kpi-label">Monthly Revenue</div>
                         <div class="kpi-trend" id="revenueTrend">
                             <i class="fas fa-arrow-up"></i>
                             <span>--</span>
@@ -120,7 +146,7 @@
                         <div class="kpi-value" id="pendingFees">
                             <span class="loading-skeleton">--</span>
                         </div>
-                        <div class="kpi-label">⏰ Pending Fees</div>
+                        <div class="kpi-label">Pending Fees</div>
                         <div class="kpi-trend" id="pendingTrend">
                             <i class="fas fa-arrow-down"></i>
                             <span>--</span>
@@ -136,7 +162,7 @@
                         <div class="kpi-value" id="newEnquiries">
                             <span class="loading-skeleton">--</span>
                         </div>
-                        <div class="kpi-label">📞 New Enquiries</div>
+                        <div class="kpi-label">New Enquiries</div>
                         <div class="kpi-trend" id="enquiriesTrend">
                             <i class="fas fa-arrow-up"></i>
                             <span>--</span>
@@ -163,25 +189,6 @@
                     </div>
                 </div>
 
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h3>Revenue Overview</h3>
-                        <div class="chart-actions">
-                            <select id="revenuePeriod">
-                                <option value="monthly" selected>Monthly</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="daily">Daily</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="revenueChart"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Actions & Recent Activity -->
-            <div class="dashboard-bottom">
                 <div class="quick-actions-card">
                     <h3>🚀 Quick Actions</h3>
                     <div class="quick-actions-grid">
@@ -203,6 +210,25 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <!-- Revenue Overview & Recent Activity -->
+            <div class="dashboard-bottom">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Revenue Overview</h3>
+                        <div class="chart-actions">
+                            <select id="revenuePeriod">
+                                <option value="monthly" selected>Monthly</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="daily">Daily</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
 
                 <div class="recent-activity-card">
                     <h3>📈 Recent Activity</h3>
@@ -219,6 +245,24 @@
 
     <script src="api-config.js"></script>
     <script src="js/dashboard.js"></script>
+<script>
+// Page titlebar clock
+(function() {
+    function updateClock() {
+        var d = new Date();
+        var dateEl = document.getElementById('titlebar-date');
+        var timeEl = document.getElementById('titlebar-time');
+        if (dateEl) {
+            dateEl.textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        if (timeEl) {
+            timeEl.textContent = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+})();
+</script>
     <div id="enrollmentDetailsModal" class="modal" style="display:none;">
         <div class="modal-content" style="max-width:600px;">
             <div class="modal-header">

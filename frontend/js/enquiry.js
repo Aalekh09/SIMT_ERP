@@ -7,7 +7,10 @@ if (!localStorage.getItem('isLoggedIn')) {
 // Set username from localStorage
 const username = localStorage.getItem('username');
 if (username) {
-    document.getElementById('username').textContent = username;
+    const usernameEl = document.getElementById('username');
+    if (usernameEl) {
+        usernameEl.textContent = username;
+    }
 }
 
 // Dynamic API base URL for cross-device compatibility
@@ -46,18 +49,6 @@ let allEnquiries = [];
 
 // Global pagination instance for enquiries
 let enquiriesPagination = null;
-
-// Add logout button to header
-const header = document.querySelector('header');
-const logoutBtn = document.createElement('button');
-logoutBtn.textContent = 'Logout';
-logoutBtn.className = 'logout-btn';
-logoutBtn.onclick = () => {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('username');
-    window.location.href = 'login.html';
-};
-header.appendChild(logoutBtn);
 
 // === Mobile Menu Functionality ===
 function initializeMobileMenu() {
@@ -387,6 +378,7 @@ function initializeEnquiriesPagination() {
 
 // Render a single enquiry row for pagination
 function renderEnquiryRow(enquiry, index) {
+    const isConfirmed = enquiry.convertedToStudent;
     const row = `
         <tr>
             <td>${enquiry.name}</td>
@@ -398,37 +390,37 @@ function renderEnquiryRow(enquiry, index) {
             <td>${enquiry.courseDuration || ''}</td>
             <td class="mobile-hide">${enquiry.remarks || ''}</td>
             <td>
-                <span class="badge ${enquiry.convertedToStudent ? 'bg-success' : 'bg-warning'}">
-                    ${enquiry.convertedToStudent ? 'Confirmed' : 'Pending'}
+                <span class="enq-status-badge ${isConfirmed ? 'enq-confirmed' : 'enq-pending'}">
+                    ${isConfirmed ? 'Confirmed' : 'Pending'}
                 </span>
             </td>
             <td class="mobile-hide">
-                <div class="latest-feedback-cell" id="feedback-${enquiry.id}">
-                    <span style="color:#aaa;">Loading...</span>
+                <div class="enq-feedback-cell">
+                    <div class="enq-feedback-text" id="feedback-${enquiry.id}">
+                        <span class="enq-feedback-loading">—</span>
+                    </div>
+                    <button class="btn-icon-action btn-icon-ledger feedback-btn" data-id="${enquiry.id}" title="View / Add Feedback">
+                        <i class="fas fa-comments"></i>
+                    </button>
                 </div>
-                <button class="action-btn feedback-btn" data-id="${enquiry.id}" title="View/Add Feedback" style="margin-top:6px;">
-                    <i class="fas fa-comments"></i>
-                </button>
             </td>
             <td class="mobile-hide">
                 <div class="action-buttons">
-                    ${!enquiry.convertedToStudent ? `
-                        <button class="action-btn convert-btn" data-id="${enquiry.id}" title="Convert to Student">
+                    ${!isConfirmed ? `
+                        <button class="btn-icon-action btn-icon-pay convert-btn" data-id="${enquiry.id}" title="Convert to Student">
                             <i class="fas fa-user-plus"></i>
-                            <span>Convert</span>
                         </button>
                     ` : `
-                        <button class="action-btn reverse-btn" data-id="${enquiry.id}" title="Reverse Conversion">
+                        <button class="btn-icon-action btn-icon-delete reverse-btn" data-id="${enquiry.id}" title="Reverse Conversion">
                             <i class="fas fa-undo"></i>
-                            <span>Reverse</span>
                         </button>
                     `}
                 </div>
             </td>
-            <td class="mobile-hide">
-                ${!enquiry.convertedToStudent ? `
-                    <input type="checkbox" class="convert-checkbox" data-id="${enquiry.id}" title="Mark as Confirmed">
-                ` : ''}
+            <td class="mobile-hide" style="text-align:center;">
+                ${!isConfirmed ? `
+                    <input type="checkbox" class="convert-checkbox enq-checkbox" data-id="${enquiry.id}" title="Mark as Confirmed">
+                ` : '<span class="enq-admitted-badge"><i class="fas fa-check"></i> Admitted</span>'}
             </td>
         </tr>
     `;
@@ -532,13 +524,14 @@ async function loadLatestFeedbackForEnquiry(enquiryId) {
             const feedbackCell = document.getElementById(`feedback-${enquiryId}`);
             if (feedbackCell) {
                 if (entries.length > 0) {
-                    const last = entries[0]; // First entry is the latest due to DESC ordering
+                    const last = entries[0];
+                    const shortText = last.feedback.length > 35 ? last.feedback.slice(0, 35) + '…' : last.feedback;
                     feedbackCell.innerHTML = `
-                        <span class="feedback-datetime">${last.date} ${last.time}</span><br>
-                        <span class="feedback-text">${last.feedback.length > 40 ? last.feedback.slice(0, 40) + '…' : last.feedback}</span>
+                        <span class="enq-fb-date">${last.date}</span>
+                        <span class="enq-fb-text" title="${last.feedback}">${shortText}</span>
                     `;
                 } else {
-                    feedbackCell.innerHTML = '<span style="color:#aaa;">No feedback</span>';
+                    feedbackCell.innerHTML = '<span class="enq-fb-none">No feedback</span>';
                 }
             }
         }
@@ -546,7 +539,7 @@ async function loadLatestFeedbackForEnquiry(enquiryId) {
         console.error('Error loading latest feedback:', error);
         const feedbackCell = document.getElementById(`feedback-${enquiryId}`);
         if (feedbackCell) {
-            feedbackCell.innerHTML = '<span style="color:#aaa;">Error loading</span>';
+            feedbackCell.innerHTML = '<span class="enq-fb-none">—</span>';
         }
     }
 }

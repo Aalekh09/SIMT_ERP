@@ -6,6 +6,7 @@ D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\s
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\DashboardController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\EnquiryRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\PaymentService.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\config\DatabaseConfig.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\config\WebConfig.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\DashboardService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\StudentController.java

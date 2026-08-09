@@ -36,8 +36,21 @@ function initializeMobileMenu() {
     }
 }
 
+// Dynamic API base URL
+const API_BASE = window.API_BASE || '';
+const API_URL = API_BASE + '/api/students';
+const PAYMENT_API_URL = API_BASE + '/api/payments';
+
+// Notification elements (resolve when DOM is ready)
+let notification = null;
+let notificationMessage = null;
+
 // Initialize mobile menu when DOM is loaded
-document.addEventListener('DOMContentLoaded', initializeMobileMenu);
+document.addEventListener('DOMContentLoaded', () => {
+    notification = document.getElementById('notification');
+    notificationMessage = document.getElementById('notificationMessage');
+    initializeMobileMenu();
+});
 
 // Batch loading and display functionality
 document.addEventListener('DOMContentLoaded', function() {
@@ -305,15 +318,15 @@ if (!localStorage.getItem('documentsCleanedUp')) {
 // Set username from localStorage
 const username = localStorage.getItem('username');
 if (username) {
-    document.getElementById('username').textContent = username;
+    const usernameEl = document.getElementById('username');
+    if (usernameEl) {
+        usernameEl.textContent = username;
+    }
 }
 
 // Local development API base URL
 // Respect pre-defined global API_BASE if present
-const API_BASE = window.API_BASE || '';
-// Replace all API URLs
-const API_URL = API_BASE + '/api/students';
-const PAYMENT_API_URL = API_BASE + '/api/payments';
+// (Defined earlier to support functions executed during DOMContentLoaded callbacks.)
 
 const studentsTableBody = document.querySelector('#studentsTable tbody');
 const studentForm = document.getElementById('studentForm');
@@ -322,8 +335,6 @@ const submitBtn = document.getElementById('submitBtn');
 const cancelEditBtn = document.getElementById('cancelEditBtn');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
-const notification = document.getElementById('notification');
-const notificationMessage = document.getElementById('notificationMessage');
 
 let editingStudentId = null;
 // Declare a global variable to store students
@@ -336,31 +347,24 @@ let activeTabId = 'list'; // Default to list panel
 let enquiriesChart = null;
 let studentGrowthChart = null;
 
-// Add logout button to header (ensure this is only added once if script is loaded on multiple pages)
-// Consider moving this to dashboard.html and index.html separately if header structure differs
-const header = document.querySelector('header');
-const logoutBtn = document.createElement('button');
-logoutBtn.textContent = 'Logout';
-logoutBtn.className = 'logout-btn';
-logoutBtn.onclick = () => {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('username');
-    window.location.href = 'login.html';
-};
-if (header && !header.querySelector('.logout-btn')) { // Prevent adding multiple logout buttons
-    header.appendChild(logoutBtn);
-}
-
-// Show notification function
+// Show notification function — uses global toast system with fallback to DOM element
 function showNotification(message, isError = false) {
-    notificationMessage.textContent = message;
-    notification.className = 'notification' + (isError ? ' error' : '');
-    notification.classList.add('show');
-
-    // Hide notification after 3 seconds
-    setTimeout(() => {
-        notification.classList.remove('show');
-    }, 3000);
+    // Use the modern toast system if available
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, isError ? 'error' : 'success');
+        return;
+    }
+    // Legacy fallback
+    const note = notification || document.getElementById('notification');
+    const noteMessage = notificationMessage || document.getElementById('notificationMessage');
+    if (!note || !noteMessage) {
+        console.warn('Notification elements are missing, message:', message);
+        return;
+    }
+    noteMessage.textContent = message;
+    note.className = 'notification' + (isError ? ' error' : '');
+    note.classList.add('show');
+    setTimeout(() => { note.classList.remove('show'); }, 3000);
 }
 
 // Function to activate a specific tab
@@ -625,33 +629,32 @@ function renderStudentRow(student, index) {
             </td>
             <td>
                 <div class="action-buttons">
-                    <span class="complete-status ${student.completed === true ? 'completed' : 'incomplete'}" 
-                          onclick="toggleStudentCompleteStatus(${student.id}, this)"
-                          style="cursor: pointer; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; ${student.completed === true ? 'background: #4CAF50; color: white;' : 'background: #f0f0f0; color: #666;'}">
-                        ${student.completed === true ? '✓ Complete' : '○ Incomplete'}
+                    <span class="complete-status ${student.completed === true ? 'completed' : 'incomplete'}"
+                          onclick="toggleStudentCompleteStatus(${student.id}, this)">
+                        <i class="fas ${student.completed === true ? 'fa-check' : 'fa-circle'}"></i>
+                        ${student.completed === true ? 'Done' : 'Pending'}
                     </span>
-                    <button class="action-btn professional-view-profile-btn" data-id="${student.id}" title="View Complete Student Profile">
+                    <div class="action-btn-separator"></div>
+                    <button class="btn-icon-action btn-icon-view professional-view-profile-btn" data-id="${student.id}" title="View Profile">
                         <i class="fas fa-user-circle"></i>
-                        <span>View Profile</span>
                     </button>
-                    <button class="action-btn professional-id-card-btn" data-id="${student.id}" title="Generate & View Student ID Card">
+                    <button class="btn-icon-action btn-icon-idcard professional-id-card-btn" data-id="${student.id}" title="ID Card">
                         <i class="fas fa-id-badge"></i>
-                        <span>ID Card</span>
                     </button>
-                    <button class="action-btn edit-btn" data-id="${student.id}" title="Edit Student">
-                        <i class="fas fa-edit"></i>
+                    <button class="btn-icon-action btn-icon-edit edit-btn" data-id="${student.id}" title="Edit">
+                        <i class="fas fa-pen"></i>
                     </button>
-                    <button class="action-btn payment-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-phone="${student.phoneNumber}" title="Add Payment">
-                        <i class="fas fa-money-bill"></i>
+                    <button class="btn-icon-action btn-icon-pay payment-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-phone="${student.phoneNumber}" title="Add Payment">
+                        <i class="fas fa-indian-rupee-sign"></i>
                     </button>
-                    <button class="action-btn ledger-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="View Payment Ledger">
-                        <i class="fas fa-book"></i>
+                    <button class="btn-icon-action btn-icon-ledger ledger-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="Payment Ledger">
+                        <i class="fas fa-book-open"></i>
                     </button>
-                    <button class="action-btn certificate-btn ${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'disabled' : ''}" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'Payment incomplete - Certificate unavailable' : 'Generate Certificate'}">
+                    <button class="btn-icon-action btn-icon-cert certificate-btn ${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'disabled' : ''}" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'Fee pending — Certificate locked' : 'Generate Certificate'}">
                         <i class="fas fa-certificate"></i>
                     </button>
-                    <button class="action-btn delete-btn" data-id="${student.id}" title="Delete Student">
-                        <i class="fas fa-trash"></i>
+                    <button class="btn-icon-action btn-icon-delete delete-btn" data-id="${student.id}" title="Delete">
+                        <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
             </td>
