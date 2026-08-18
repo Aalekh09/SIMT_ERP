@@ -50,6 +50,11 @@ document.addEventListener('DOMContentLoaded', () => {
     notification = document.getElementById('notification');
     notificationMessage = document.getElementById('notificationMessage');
     initializeMobileMenu();
+    // The HTML date field cannot have a dynamic default, so initialize it here.
+    const admissionDateInput = document.getElementById('admissionDate');
+    if (admissionDateInput && !admissionDateInput.value) {
+        admissionDateInput.value = new Date().toISOString().split('T')[0];
+    }
 });
 
 // Batch loading and display functionality
@@ -946,26 +951,48 @@ studentForm.addEventListener('submit', async (e) => {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to update student');
+                throw new Error(await getApiErrorMessage(response, 'Failed to update student'));
             }
 
             resetForm();
             fetchStudents();
             showNotification('Student updated successfully!');
         } else {
+            const name = document.getElementById('name').value.trim();
+            const fatherName = document.getElementById('fatherName').value.trim();
+            const motherName = document.getElementById('motherName').value.trim();
+            const dob = document.getElementById('dob').value;
+            const email = document.getElementById('email').value.trim();
+            const phoneNumber = document.getElementById('phoneNumber').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const courses = document.getElementById('courses').value;
+            const courseDuration = document.getElementById('courseDuration').value;
+            const totalCourseFee = document.getElementById('totalCourseFee').value;
+            const admissionDate = document.getElementById('admissionDate').value;
+
+            if (!name || !fatherName || !motherName || !dob || !email || !phoneNumber || !address || !courses || !courseDuration || !totalCourseFee || !admissionDate) {
+                showNotification('Please complete all required student details before submitting.', true);
+                return;
+            }
+
+            if (Number(totalCourseFee) < 0 || Number.isNaN(Number(totalCourseFee))) {
+                showNotification('Course fee must be a valid non-negative number.', true);
+                return;
+            }
+
             // Add new student with file upload
             const formData = new FormData();
-            formData.append('name', toUpperCase(document.getElementById('name').value));
-            formData.append('fatherName', toUpperCase(document.getElementById('fatherName').value));
-            formData.append('motherName', toUpperCase(document.getElementById('motherName').value));
-            formData.append('dob', document.getElementById('dob').value);
-            formData.append('email', toUpperCase(document.getElementById('email').value));
-            formData.append('phoneNumber', document.getElementById('phoneNumber').value);
-            formData.append('address', toUpperCase(document.getElementById('address').value));
-            formData.append('courses', toUpperCase(document.getElementById('courses').value));
-            formData.append('courseDuration', document.getElementById('courseDuration').value);
-            formData.append('totalCourseFee', parseFloat(document.getElementById('totalCourseFee').value) || 0);
-            formData.append('admissionDate', document.getElementById('admissionDate').value);
+            formData.append('name', toUpperCase(name));
+            formData.append('fatherName', toUpperCase(fatherName));
+            formData.append('motherName', toUpperCase(motherName));
+            formData.append('dob', dob);
+            formData.append('email', toUpperCase(email));
+            formData.append('phoneNumber', phoneNumber);
+            formData.append('address', toUpperCase(address));
+            formData.append('courses', toUpperCase(courses));
+            formData.append('courseDuration', courseDuration);
+            formData.append('totalCourseFee', Number(totalCourseFee));
+            formData.append('admissionDate', admissionDate);
             
             // Add batch assignment
             const batchSelect = document.getElementById('batchSelect');
@@ -983,7 +1010,7 @@ studentForm.addEventListener('submit', async (e) => {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to add student');
+                throw new Error(await getApiErrorMessage(response, 'Failed to add student'));
             }
 
             resetForm();
@@ -1031,6 +1058,20 @@ studentForm.addEventListener('submit', async (e) => {
         console.error(error);
     }
 });
+
+async function getApiErrorMessage(response, fallbackMessage) {
+    try {
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+            const body = await response.json();
+            return body.message || body.error || fallbackMessage;
+        }
+        const message = (await response.text()).trim();
+        return message || fallbackMessage;
+    } catch (_) {
+        return fallbackMessage;
+    }
+}
 
 // Delete student
 async function deleteStudent(id) {

@@ -18,6 +18,8 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/students")
@@ -36,7 +38,7 @@ public class StudentController {
     }
 
     @PostMapping("/with-document")
-    public ResponseEntity<Student> createStudentWithDocument(
+    public ResponseEntity<?> createStudentWithDocument(
             @RequestParam("name") String name,
             @RequestParam("fatherName") String fatherName,
             @RequestParam("motherName") String motherName,
@@ -52,6 +54,13 @@ public class StudentController {
             @RequestParam(value = "tenthClassDocument", required = false) MultipartFile tenthClassDocument) {
         
         try {
+            if (name == null || name.isBlank() || fatherName == null || fatherName.isBlank() || motherName == null || motherName.isBlank()
+                    || dob == null || dob.isBlank() || email == null || email.isBlank() || phoneNumber == null || phoneNumber.isBlank()
+                    || address == null || address.isBlank() || courses == null || courses.isBlank() || courseDuration == null || courseDuration.isBlank()
+                    || totalCourseFee == null || totalCourseFee.isBlank() || admissionDate == null || admissionDate.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Please fill in all required student fields before submitting."));
+            }
+
             System.out.println("Creating student with document upload...");
             System.out.println("Student name: " + name);
             System.out.println("File received: " + (tenthClassDocument != null ? tenthClassDocument.getOriginalFilename() : "null"));
@@ -67,10 +76,22 @@ public class StudentController {
             student.setAddress(address);
             student.setCourses(courses);
             student.setCourseDuration(courseDuration);
-            student.setTotalCourseFee(new java.math.BigDecimal(totalCourseFee));
+
+            BigDecimal courseFee;
+            try {
+                courseFee = new BigDecimal(totalCourseFee.trim());
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Total course fee must be a valid number."));
+            }
+            if (courseFee.signum() < 0) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Total course fee cannot be negative"));
+            }
+            student.setTotalCourseFee(courseFee);
             student.setPaidAmount(java.math.BigDecimal.ZERO);
-            student.setRemainingAmount(new java.math.BigDecimal(totalCourseFee));
-            student.setAdmissionDate(java.time.LocalDate.parse(admissionDate));
+            student.setRemainingAmount(courseFee);
+            student.setAdmissionDate(admissionDate == null || admissionDate.isBlank()
+                    ? LocalDate.now()
+                    : LocalDate.parse(admissionDate));
 
             // Handle file upload
             if (tenthClassDocument != null && !tenthClassDocument.isEmpty()) {
@@ -100,7 +121,8 @@ public class StudentController {
         } catch (Exception e) {
             System.out.println("Error creating student: " + e.getMessage());
             e.printStackTrace();
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Unable to add student. Please verify the details and try again."));
         }
     }
 
@@ -353,4 +375,4 @@ public class StudentController {
         // Return just the filename for storage in database
         return uniqueFilename;
     }
-} 
+}

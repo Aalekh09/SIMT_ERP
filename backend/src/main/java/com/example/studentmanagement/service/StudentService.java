@@ -1,10 +1,13 @@
 package com.example.studentmanagement.service;
 
 import java.util.List;
+import java.sql.Connection;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.example.studentmanagement.model.Student;
 import com.example.studentmanagement.model.Batch;
@@ -37,6 +40,9 @@ public class StudentService {
 
     @Autowired
     private BatchRepository batchRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     public List<Student> getAllStudents() {
         return studentRepository.findAll();
@@ -122,7 +128,52 @@ public class StudentService {
     }
 
     public Student createStudent(Student student) {
-        return saveStudent(student);
+        try {
+            return saveStudent(student);
+        } catch (DataIntegrityViolationException exception) {
+            if (!isStudentPrimaryKeyCollision(exception)) {
+                throw exception;
+            }
+
+            // Existing databases can have an identity sequence behind MAX(id)
+            // after a manual import/restore. Repair it and retry with a fresh ID.
+            synchronizeStudentIdSequence();
+            student.setId(null);
+            return saveStudent(student);
+        }
+    }
+
+    public void synchronizeStudentIdSequence() {
+        try {
+            String databaseName;
+            try (Connection connection = java.util.Objects.requireNonNull(jdbcTemplate.getDataSource())
+                    .getConnection()) {
+                databaseName = connection.getMetaData().getDatabaseProductName();
+            }
+            if (!"PostgreSQL".equalsIgnoreCase(databaseName)) {
+                return;
+            }
+
+            jdbcTemplate.queryForObject(
+                    "SELECT setval(pg_get_serial_sequence('students', 'id'), "
+                            + "COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM students",
+                    Long.class);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Unable to synchronize the student ID sequence", exception);
+        }
+    }
+
+    private boolean isStudentPrimaryKeyCollision(Throwable exception) {
+        Throwable cause = exception;
+        while (cause != null) {
+            String message = cause.getMessage();
+            if (message != null && message.contains("students_pkey")
+                    && message.toLowerCase().contains("duplicate key")) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     public Student updateStudent(Long id, Student studentDetails) {
@@ -137,8 +188,8 @@ public class StudentService {
         student.setCourses(studentDetails.getCourses());
         student.setCourseDuration(studentDetails.getCourseDuration());
         student.setTotalCourseFee(studentDetails.getTotalCourseFee());
-        student.setPaidAmount(studentDetails.getPaidAmount());
-        student.setRemainingAmount(studentDetails.getRemainingAmount());
+        // Editing profile/course details must not erase the student's payment history.
+        // saveStudent recalculates the remaining amount from the preserved paid amount.
         student.setAdmissionDate(studentDetails.getAdmissionDate());
         return saveStudent(student);
     }
@@ -198,4 +249,4 @@ public class StudentService {
     public List<Student> getStudentsByTeacher(Teacher teacher) {
         return studentRepository.findByTeacher(teacher);
     }
-} 
+}

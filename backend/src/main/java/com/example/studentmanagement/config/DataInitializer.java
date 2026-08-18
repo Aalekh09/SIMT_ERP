@@ -2,6 +2,7 @@ package com.example.studentmanagement.config;
 
 import com.example.studentmanagement.model.Batch;
 import com.example.studentmanagement.repository.BatchRepository;
+import com.example.studentmanagement.service.StudentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
@@ -16,8 +17,14 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private BatchRepository batchRepository;
 
+    @Autowired
+    private StudentService studentService;
+
     @Override
     public void run(String... args) throws Exception {
+        // Keep PostgreSQL's generated student IDs ahead of imported/restored rows.
+        studentService.synchronizeStudentIdSequence();
+
         // Check if batches exist, if not create default batches
         if (batchRepository.count() == 0) {
             createHourlyBatches();
@@ -41,4 +48,4 @@ public class DataInitializer implements CommandLineRunner {
         batchRepository.saveAll(batches);
         System.out.println("Hourly batches from 7 AM to 9 PM created successfully!");
     }
-} 
+}
