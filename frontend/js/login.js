@@ -7,165 +7,63 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnText = loginBtn.querySelector('span');
     const btnIcon = loginBtn.querySelector('i:not(.fa-spinner)');
 
-    // Show notification function
-    function showNotification(message, isError = false) {
+    function notify(message, error = false) {
         notificationMessage.textContent = message;
-        notification.className = 'notification' + (isError ? ' error' : ' success');
-        notification.classList.add('show');
-        
-        setTimeout(() => {
-            notification.classList.remove('show');
-        }, 4000);
+        notification.className = `notification ${error ? 'error' : 'success'} show`;
+        setTimeout(() => notification.classList.remove('show'), 4000);
     }
 
-    // Show loading state
-    function showLoading() {
-        loginBtn.disabled = true;
-        btnIcon.style.display = 'none';
-        btnText.style.display = 'none';
-        btnLoader.style.display = 'inline-block';
-        loginBtn.classList.add('loading');
+    function loading(active) {
+        loginBtn.disabled = active;
+        btnIcon.style.display = active ? 'none' : 'inline-block';
+        btnText.style.display = active ? 'none' : 'inline-block';
+        btnLoader.style.display = active ? 'inline-block' : 'none';
+        loginBtn.classList.toggle('loading', active);
     }
 
-    // Hide loading state
-    function hideLoading() {
-        loginBtn.disabled = false;
-        btnIcon.style.display = 'inline-block';
-        btnText.style.display = 'inline-block';
-        btnLoader.style.display = 'none';
-        loginBtn.classList.remove('loading');
-    }
-
-    // Handle admin login form submission
-    if (loginForm) {
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value;
-            const rememberMe = document.getElementById('rememberMe').checked;
-
-            // Validate inputs
-            if (!username || !password) {
-                showNotification('Please enter both username and password', true);
-                return;
-            }
-
-            // Show loading state
-            showLoading();
-
-            // Simulate API call delay for better UX
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            // Check credentials
-            if (username === 'aalekh' && password === '0001') {
-                // Store login state
-                localStorage.setItem('isLoggedIn', 'true');
-                localStorage.setItem('username', username);
-                localStorage.setItem('userType', 'admin');
-                localStorage.setItem('loginTime', new Date().toISOString());
-                
-                if (rememberMe) {
-                    localStorage.setItem('rememberMe', 'true');
-                }
-
-                showNotification('Login successful! Redirecting to dashboard...', false);
-                
-                // Redirect to dashboard after a short delay
-                setTimeout(() => {
-                    window.location.href = 'dashboard.html';
-                }, 1500);
-            }
-            else if (username === 'saha' && password === '1994') {
-                // Store login state
-                localStorage.setItem('isLoggedIn', 'true');
-                localStorage.setItem('username', username);
-                localStorage.setItem('userType', 'admin');
-                localStorage.setItem('loginTime', new Date().toISOString());
-                
-                if (rememberMe) {
-                    localStorage.setItem('rememberMe', 'true');
-                }
-
-                showNotification('Login successful! Redirecting to dashboard...', false);
-                
-                // Redirect to dashboard after a short delay
-                setTimeout(() => {
-                    window.location.href = 'dashboard.html';
-                }, 1500);
-            } else {
-                hideLoading();
-                showNotification('Invalid username or password. Please try again.', true);
-                
-                // Clear password field for security
-                document.getElementById('password').value = '';
-                document.getElementById('password').focus();
-            }
-        });
-    }
-
-    // Auto-focus username field on page load
-    const usernameField = document.getElementById('username');
-    if (usernameField) {
-        usernameField.focus();
-    }
-
-    // Check if user is already logged in
-    if (localStorage.getItem('isLoggedIn') === 'true' && localStorage.getItem('rememberMe') === 'true') {
-        showNotification('You are already logged in. Redirecting...', false);
-        setTimeout(() => {
-            window.location.href = 'dashboard.html';
-        }, 2000);
-    }
-
-    // Add enter key support for form fields
-    document.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter' && (e.target.id === 'username' || e.target.id === 'password')) {
-            loginForm.dispatchEvent(new Event('submit'));
+    loginForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const loginId = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        if (!loginId || !password) return notify('Please enter both login ID and password', true);
+        loading(true);
+        try {
+            const response = await fetch(`${window.API_BASE || ''}/api/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ loginId, password })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.message || 'Login failed');
+            window.SahaAuth.clearAuth();
+            // Persist the JWT across refreshes. Its server-signed expiration still
+            // limits the session, and logout removes it immediately.
+            const storage = localStorage;
+            storage.setItem('accessToken', result.accessToken);
+            storage.setItem('userRole', result.role);
+            storage.setItem('username', result.displayName);
+            storage.setItem('isLoggedIn', 'true');
+            storage.setItem('loginTime', new Date().toISOString());
+            notify('Login successful. Redirecting...');
+            setTimeout(() => window.location.href = result.role === 'STUDENT'
+                ? 'student-panel.html' : 'dashboard.html', 500);
+        } catch (error) {
+            loading(false);
+            notify(error.message, true);
+            document.getElementById('password').value = '';
         }
     });
 
-    // === Theme Toggle Functionality ===
-    function initializeThemeToggle() {
-        const themeToggle = document.getElementById('themeToggle');
-        const themeIcon = themeToggle?.querySelector('i');
-        
-        // Get saved theme from localStorage or default to light
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        
-        // Apply saved theme
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        updateThemeIcon(savedTheme, themeIcon);
-        
-        // Add click event listener
-        if (themeToggle) {
-            themeToggle.addEventListener('click', function() {
-                const currentTheme = document.documentElement.getAttribute('data-theme');
-                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                
-                // Apply new theme
-                document.documentElement.setAttribute('data-theme', newTheme);
-                localStorage.setItem('theme', newTheme);
-                updateThemeIcon(newTheme, themeIcon);
-                
-                // Show notification
-                showNotification(`Switched to ${newTheme} mode`);
-            });
-        }
+    if (window.SahaAuth.token() && window.SahaAuth.role()) {
+        window.location.replace(window.SahaAuth.role() === 'STUDENT'
+            ? 'student-panel.html' : 'dashboard.html');
     }
-
-    function updateThemeIcon(theme, iconElement) {
-        if (!iconElement) return;
-        
-        if (theme === 'dark') {
-            iconElement.className = 'fas fa-sun';
-            iconElement.parentElement.title = 'Switch to Light Mode';
-        } else {
-            iconElement.className = 'fas fa-moon';
-            iconElement.parentElement.title = 'Switch to Dark Mode';
-        }
-    }
-
-    // Initialize theme toggle
-    initializeThemeToggle();
-}); 
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+    });
+    document.getElementById('username').focus();
+});

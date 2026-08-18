@@ -10,4 +10,5 @@ import java.util.List;
 public interface CertificateRepository extends JpaRepository<Certificate, Long> {
     List<Certificate> findByStudent(Student student);
     List<Certificate> findByRegistrationNumber(String registrationNumber);
-} 
+    List<Certificate> findByRollNumber(String rollNumber);
+}

@@ -3210,69 +3210,72 @@ document.addEventListener('DOMContentLoaded', function () {
 // Make edit payment function globally available
 window.editPayment = editPayment;
 
+// Global modal scroll lock counter to avoid permanently blocking page scrolling
+let paymentModalScrollLockCount = 0;
+
+function lockPageScroll() {
+    paymentModalScrollLockCount += 1;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+}
+
+function unlockPageScroll() {
+    paymentModalScrollLockCount = Math.max(0, paymentModalScrollLockCount - 1);
+    if (paymentModalScrollLockCount === 0) {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+    }
+}
+
 // Enhanced modal scrolling behavior
 function enhanceModalScrolling() {
     const editModal = document.getElementById('editPaymentModal');
-    if (editModal) {
-        // Prevent body scroll when modal is open
-        editModal.addEventListener('show', function () {
-            document.body.style.overflow = 'hidden';
-        });
-
-        // Restore body scroll when modal is closed
-        editModal.addEventListener('hide', function () {
-            document.body.style.overflow = '';
-        });
-
-        // Handle modal backdrop clicks
-        editModal.addEventListener('click', function (event) {
-            if (event.target === editModal) {
-                closeEditPaymentModal();
-            }
-        });
+    if (!editModal) {
+        return;
     }
+
+    editModal.addEventListener('click', function (event) {
+        if (event.target === editModal) {
+            closeEditPaymentModal();
+        }
+    });
 }
 
 // Enhanced close edit payment modal with scroll restoration
 function closeEditPaymentModal() {
     const editModal = document.getElementById('editPaymentModal');
+    if (!editModal) {
+        return;
+    }
+
     editModal.style.display = 'none';
+    unlockPageScroll();
 
-    // Restore body scroll
-    document.body.style.overflow = '';
-
-    // Reset form
-    document.getElementById('editPaymentForm').reset();
-
-    // Trigger hide event
-    editModal.dispatchEvent(new Event('hide'));
+    const form = document.getElementById('editPaymentForm');
+    if (form) {
+        form.reset();
+    }
 }
 
 // Enhanced edit payment function with scroll management
 async function editPayment(paymentId) {
     try {
-        // Fetch payment details
         const response = await fetch(`${PAYMENT_API_URL}/${paymentId}`);
         if (!response.ok) {
             throw new Error('Failed to fetch payment details');
         }
 
         const payment = await response.json();
-
-        // Populate the edit form
         populateEditPaymentForm(payment);
 
-        // Show the edit modal
         const editModal = document.getElementById('editPaymentModal');
-        editModal.style.display = 'flex'; // Use flex for proper centering
+        if (!editModal) {
+            return;
+        }
 
-        // Prevent body scroll
-        document.body.style.overflow = 'hidden';
+        editModal.style.display = 'flex';
+        lockPageScroll();
 
-        // Trigger show event
-        editModal.dispatchEvent(new Event('show'));
-
-        // Focus on first input after a short delay
         setTimeout(() => {
             const firstInput = editModal.querySelector('input:not([readonly]):not([type="hidden"])');
             if (firstInput) {

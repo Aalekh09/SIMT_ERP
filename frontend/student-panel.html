@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Portal - Saha Institute</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/student-panel.css?v=20260818-3">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="student-panel-page">
+    <div class="student-app">
+        <aside class="student-sidebar">
+            <div class="student-brand">
+                <span class="student-brand-icon"><i class="fas fa-graduation-cap"></i></span>
+                <div><strong>Saha ERP</strong><small>Student Portal</small></div>
+            </div>
+            <div class="student-account">
+                <span class="account-avatar"><i class="fas fa-user-graduate"></i></span>
+                <div><strong id="sidebarName">Student</strong><small id="sidebarStudentId">Authenticated Student</small></div>
+            </div>
+            <span class="nav-label">My Account</span>
+            <nav class="student-tabs" aria-label="Student panel sections">
+                <button type="button" class="active" data-panel="profile"><i class="fas fa-user-circle"></i><span>My Profile</span></button>
+                <button type="button" data-panel="fees"><i class="fas fa-wallet"></i><span>Fees & Payments</span></button>
+                <button type="button" data-panel="id-card"><i class="fas fa-id-card"></i><span>Student ID Card</span></button>
+                <button type="button" data-panel="certificates"><i class="fas fa-award"></i><span>Certificates</span></button>
+                <button type="button" data-panel="updates"><i class="fas fa-bell"></i><span>Updates</span></button>
+                <button type="button" data-panel="security"><i class="fas fa-shield-alt"></i><span>Security</span></button>
+            </nav>
+            <div class="student-sidebar-footer">
+                <button type="button" class="student-logout" data-logout><i class="fas fa-sign-out-alt"></i><span>Logout</span></button>
+            </div>
+        </aside>
+
+        <main class="student-content">
+            <div class="student-topbar">
+                <div><p>Student Portal</p><h1>My Dashboard</h1></div>
+                <div class="topbar-actions">
+                    <span class="secure-session"><i class="fas fa-shield-alt"></i> Secure session</span>
+                    <button type="button" id="studentThemeToggle" class="student-theme-toggle" title="Toggle theme"><i class="fas fa-moon"></i></button>
+                </div>
+            </div>
+
+            <section class="student-welcome">
+                <div class="welcome-copy"><span class="welcome-eyebrow">WELCOME BACK</span><h2 id="welcomeName">Student</h2><p>View your profile, fee details and official student identification.</p></div>
+                <div class="welcome-identity"><small>STUDENT ID</small><strong id="studentIdBadge">—</strong><span><i class="fas fa-check-circle"></i> Active student</span></div>
+            </section>
+
+            <section id="profile-panel" class="student-panel active">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-user-circle"></i></span><div><h2>Student Profile</h2><p>Your registered personal and academic information</p></div></div>
+                <div id="profileGrid" class="profile-grid loading-card">Loading profile…</div>
+            </section>
+
+            <section id="fees-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-wallet"></i></span><div><h2>Fees & Payments</h2><p>Course fees, balance and payment history</p></div></div>
+                <div id="feeSummary" class="fee-summary loading-card">Loading fees…</div>
+                <div class="payment-table-wrap"><table class="payment-table"><thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th>Status</th><th>Amount</th><th>Download</th></tr></thead><tbody id="paymentHistory"></tbody></table></div>
+            </section>
+
+            <section id="id-card-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-id-card"></i></span><div><h2>Student ID Card</h2><p>Your official institute identification</p></div></div>
+                <div id="studentIdCard" class="student-id-card loading-card">Loading ID card…</div>
+                <button type="button" id="printIdCard" class="print-id-card"><i class="fas fa-print"></i> Print ID Card</button>
+            </section>
+
+            <section id="certificates-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-award"></i></span><div><h2>Certificates & Completion</h2><p>Your course status and issued certificates</p></div></div>
+                <div id="completionStatus" class="completion-status">Loading completion status…</div>
+                <div id="certificateList" class="portal-list"></div>
+            </section>
+
+            <section id="updates-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-bell"></i></span><div><h2>Announcements & Reminders</h2><p>Important institute updates and fee notices</p></div></div>
+                <div id="reminderList" class="portal-list"></div>
+                <div id="announcementList" class="portal-list"></div>
+            </section>
+
+            <section id="security-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-shield-alt"></i></span><div><h2>Security</h2><p>Manage your password and review active sessions</p></div></div>
+                <div class="security-grid">
+                    <form id="changePasswordForm" class="security-card">
+                        <h3>Change Password</h3><p>Your DOB remains the initial password until you create a private password.</p>
+                        <label>Current password<input type="password" id="currentPassword" required autocomplete="current-password"></label>
+                        <label>New password<input type="password" id="newPassword" required minlength="8" autocomplete="new-password"></label>
+                        <label>Confirm password<input type="password" id="confirmPassword" required minlength="8" autocomplete="new-password"></label>
+                        <button type="submit" class="print-id-card"><i class="fas fa-key"></i> Update Password</button>
+                        <div id="passwordMessage" class="form-message"></div>
+                    </form>
+                    <div class="security-card"><h3>Active Sessions</h3><p>Devices currently authenticated with your account.</p><div id="sessionList" class="portal-list">Loading sessions…</div></div>
+                </div>
+            </section>
+            <div id="studentError" class="student-error" hidden></div>
+        </main>
+    </div>
+    <script src="api-config.js"></script>
+    <script src="js/auth.js?v=20260818-2"></script>
+    <script src="js/student-panel.js?v=20260818-3"></script>
+</body>
+</html>
