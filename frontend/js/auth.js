@@ -44,5 +44,44 @@
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sidebar-logout, [data-logout]').forEach(link =>
             link.addEventListener('click', clearAuth));
+
+        // Older admin screens did not include a mobile navigation trigger.
+        // Add one consistently without interfering with pages that own their menu.
+        const sidePanel = document.querySelector('.side-panel');
+        const overlay = document.querySelector('.mobile-menu-overlay');
+        let menuToggle = document.getElementById('mobileMenuToggle');
+        if (sidePanel && overlay && !menuToggle) {
+            menuToggle = document.createElement('button');
+            menuToggle.type = 'button';
+            menuToggle.id = 'mobileMenuToggle';
+            menuToggle.className = 'mobile-menu-toggle shared-mobile-menu-toggle';
+            menuToggle.setAttribute('aria-label', 'Open navigation menu');
+            menuToggle.setAttribute('aria-expanded', 'false');
+            menuToggle.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
+            document.body.appendChild(menuToggle);
+
+            const closeMenu = () => {
+                sidePanel.classList.remove('mobile-active');
+                overlay.classList.remove('active');
+                document.body.classList.remove('mobile-menu-open');
+                menuToggle.setAttribute('aria-expanded', 'false');
+            };
+
+            menuToggle.addEventListener('click', () => {
+                const opening = !sidePanel.classList.contains('mobile-active');
+                sidePanel.classList.toggle('mobile-active', opening);
+                overlay.classList.toggle('active', opening);
+                document.body.classList.toggle('mobile-menu-open', opening);
+                menuToggle.setAttribute('aria-expanded', String(opening));
+            });
+            overlay.addEventListener('click', closeMenu);
+            sidePanel.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeMenu();
+            });
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 1024) closeMenu();
+            });
+        }
     });
 })();
