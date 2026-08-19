@@ -474,7 +474,7 @@ async function fetchStudents() {
     try {
         const response = await fetch(API_URL);
         console.log('Response status:', response.status);
-        const students = await response.json();
+        const students = (await response.json()).sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
         console.log('Received students:', students);
         // Store fetched students in the global variable
         allStudents = students;
@@ -531,6 +531,10 @@ function initializeStudentsPagination() {
 function toUpperCase(text) {
     if (!text) return '';
     return text.toUpperCase();
+}
+
+function displayStudentId(student) {
+    return student.studentCode || `STU${String(student.id).padStart(4, '0')}`;
 }
 
 // Toggle student complete status
@@ -599,7 +603,7 @@ function renderStudentRow(student, index) {
                     </div>
                     <div class="student-details">
                         <span class="student-name clickable" data-id="${student.id}">${toUpperCase(student.name) || 'N/A'}</span>
-                        <span class="student-id">ID: STU${String(student.id).padStart(4, '0')}</span>
+                        <span class="student-id">ID: ${displayStudentId(student)}</span>
                     </div>
                 </div>
             </td>
@@ -918,16 +922,21 @@ studentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const tenthClassDocumentFile = document.getElementById('tenthClassDocument').files[0];
+    const studentPhotoFile = document.getElementById('studentPhoto')?.files[0];
 
     // Check file size (5MB limit)
     if (tenthClassDocumentFile && tenthClassDocumentFile.size > 5 * 1024 * 1024) {
         showNotification('File size must be less than 5MB', true);
         return;
     }
+    if (studentPhotoFile && studentPhotoFile.size > 5 * 1024 * 1024) {
+        showNotification('Student photo must be less than 5MB', true);
+        return;
+    }
 
     try {
         if (editingStudentId) {
-            // Update existing student (without file upload for now)
+            // Update the student details first, then upload a newly selected photo.
             const studentData = {
                 name: toUpperCase(document.getElementById('name').value),
                 fatherName: toUpperCase(document.getElementById('fatherName').value),
@@ -954,9 +963,21 @@ studentForm.addEventListener('submit', async (e) => {
                 throw new Error(await getApiErrorMessage(response, 'Failed to update student'));
             }
 
+            if (studentPhotoFile) {
+                const photoData = new FormData();
+                photoData.append('photo', studentPhotoFile);
+                const photoResponse = await fetch(`${API_URL}/${editingStudentId}/photo`, {
+                    method: 'POST',
+                    body: photoData
+                });
+                if (!photoResponse.ok) {
+                    throw new Error(await getApiErrorMessage(photoResponse, 'Student details were updated, but the photo upload failed'));
+                }
+            }
+
             resetForm();
             fetchStudents();
-            showNotification('Student updated successfully!');
+            showNotification(studentPhotoFile ? 'Student and photo updated successfully!' : 'Student updated successfully!');
         } else {
             const name = document.getElementById('name').value.trim();
             const fatherName = document.getElementById('fatherName').value.trim();
@@ -993,6 +1014,8 @@ studentForm.addEventListener('submit', async (e) => {
             formData.append('courseDuration', courseDuration);
             formData.append('totalCourseFee', Number(totalCourseFee));
             formData.append('admissionDate', admissionDate);
+            const manualStudentId = document.getElementById('manualStudentId')?.value.trim();
+            if (manualStudentId) formData.append('studentId', manualStudentId);
             
             // Add batch assignment
             const batchSelect = document.getElementById('batchSelect');
@@ -1003,6 +1026,7 @@ studentForm.addEventListener('submit', async (e) => {
             if (tenthClassDocumentFile) {
                 formData.append('tenthClassDocument', tenthClassDocumentFile);
             }
+            if (studentPhotoFile) formData.append('photo', studentPhotoFile);
 
             const response = await fetch(`${API_URL}/with-document`, {
                 method: 'POST',
@@ -2270,10 +2294,14 @@ function showIdCard(studentId) {
 
     // Update ID card content
     document.getElementById('idCardName').textContent = student.name;
-    document.getElementById('idCardId').textContent = `STU${String(student.id).padStart(4, '0')}`;
+    document.getElementById('idCardId').textContent = displayStudentId(student);
     document.getElementById('idCardCourse').textContent = student.courses;
     document.getElementById('idCardDuration').textContent = student.courseDuration;
     document.getElementById('idCardValidTill').textContent = validTill;
+    const photoBox = document.getElementById('idCardPhoto');
+    if (photoBox) photoBox.innerHTML = student.photo
+        ? `<img src="${API_BASE}/api/students/photo/${encodeURIComponent(student.photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span>`
+        : '<i class="fas fa-user-graduate"></i>';
 
     // Show modal
     const modal = document.getElementById('idCardModal');
@@ -2722,11 +2750,11 @@ async function showStudentProfile(studentId) {
         <div class="compact-profile-card">
             <div class="profile-header-compact">
                 <div class="profile-avatar-compact">
-                    <i class="fas fa-user-graduate"></i>
+                    ${student.photo ? `<img src="${API_BASE}/api/students/photo/${encodeURIComponent(student.photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span>` : '<i class="fas fa-user-graduate"></i>'}
                 </div>
                 <div class="profile-main-info-compact">
                     <h3 class="profile-name-compact">${student.name || 'N/A'}</h3>
-                    <div class="profile-id-compact">ID: STU${String(student.id).padStart(4, '0')}</div>
+                    <div class="profile-id-compact">ID: ${displayStudentId(student)}</div>
                     <div class="profile-course-compact">${student.courses || 'No Course'}</div>
                 </div>
                 <div class="profile-status-compact">
@@ -2740,6 +2768,15 @@ async function showStudentProfile(studentId) {
             </div>
             
             <div class="profile-details-grid">
+                <div class="detail-card student-photo-profile-card">
+                    <div class="detail-icon"><i class="fas fa-camera"></i></div>
+                    <div class="detail-content">
+                        <div class="detail-label">Student Photo</div>
+                        ${student.photo
+                            ? `<button type="button" class="profile-photo-button" onclick="window.open('${API_BASE}/api/students/photo/${encodeURIComponent(student.photo)}', '_blank')" title="Open student photo"><img src="${API_BASE}/api/students/photo/${encodeURIComponent(student.photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span></button>`
+                            : '<div class="profile-photo-empty"><i class="fas fa-user-graduate"></i><span>No photo uploaded</span></div>'}
+                    </div>
+                </div>
                 <div class="detail-card">
                     <div class="detail-icon"><i class="fas fa-user"></i></div>
                     <div class="detail-content">

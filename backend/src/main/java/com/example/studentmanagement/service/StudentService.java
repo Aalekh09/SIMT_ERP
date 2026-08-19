@@ -1,6 +1,7 @@
 package com.example.studentmanagement.service;
 
 import java.util.List;
+import java.util.Map;
 import java.sql.Connection;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,8 +46,25 @@ public class StudentService {
     private JdbcTemplate jdbcTemplate;
 
     public List<Student> getAllStudents() {
-        return studentRepository.findAll();
+        List<Student> students = studentRepository.findAll();
+        // Timing belongs to the assigned batch. Expose it on each student so
+        // report tables and filters can use one consistent API response.
+        Map<Long, Batch> batchByStudentId = new java.util.HashMap<>();
+        batchRepository.findAllWithStudents().forEach(batch -> {
+            batch.getStudents().forEach(student -> batchByStudentId.putIfAbsent(student.getId(), batch));
+        });
+        students.forEach(student -> {
+            Batch batch = batchByStudentId.get(student.getId());
+            if (batch == null) return;
+            student.setTimingStartTime(batch.getStartTime());
+            student.setTimingEndTime(batch.getEndTime());
+        });
+        students.sort(java.util.Comparator.comparing(Student::getId,
+                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        return students;
     }
+
+    public boolean studentCodeExists(String code) { return studentRepository.existsByStudentCode(code); }
 
     public Student getStudentById(Long id) {
         return studentRepository.findById(id)
@@ -194,6 +212,12 @@ public class StudentService {
         return saveStudent(student);
     }
 
+    public Student updateStudentPhoto(Long id, String filename) {
+        Student student = getStudentById(id);
+        student.setPhoto(filename);
+        return studentRepository.save(student);
+    }
+
     public List<Student> searchStudents(String name, String email, String phone) {
         return studentRepository.findAll().stream()
                 .filter(s -> (name == null || s.getName().toLowerCase().contains(name.toLowerCase()))
@@ -227,6 +251,8 @@ public class StudentService {
         
         student.getBatches().add(batch);
         batch.getStudents().add(student);
+        student.setTimingStartTime(batch.getStartTime());
+        student.setTimingEndTime(batch.getEndTime());
         
         studentRepository.save(student);
         batchRepository.save(batch);

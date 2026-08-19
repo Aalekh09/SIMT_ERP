@@ -26,6 +26,7 @@ public class Student {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private String studentCode;
     private String name;
     private String fatherName;
     private String motherName;
@@ -45,6 +46,7 @@ public class Student {
     
     // Document upload field
     private String tenthClassDocument; // Path to uploaded 10th class document
+    private String photo;
 
     // Link to Enquiry if student was added from an enquiry
     private Long enquiryId;
@@ -80,6 +82,9 @@ public class Student {
     public void setId(Long id) {
         this.id = id;
     }
+
+    public String getStudentCode() { return studentCode; }
+    public void setStudentCode(String studentCode) { this.studentCode = studentCode; }
 
     public String getName() {
         return name;
@@ -201,6 +206,9 @@ public class Student {
         this.tenthClassDocument = tenthClassDocument;
     }
 
+    public String getPhoto() { return photo; }
+    public void setPhoto(String photo) { this.photo = photo; }
+
     public Set<Batch> getBatches() {
         return batches;
     }
@@ -240,4 +248,4 @@ public class Student {
     public void setTeacher(Teacher teacher) {
         this.teacher = teacher;
     }
-} 
+}

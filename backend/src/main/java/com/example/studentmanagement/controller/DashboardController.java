@@ -6,11 +6,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/dashboard")
 @CrossOrigin(origins = "*")
 public class DashboardController {
+    private static final Logger log = LoggerFactory.getLogger(DashboardController.class);
 
     @Autowired
     private DashboardService dashboardService;
@@ -21,6 +24,7 @@ public class DashboardController {
             Map<String, Object> kpis = dashboardService.getDashboardKPIs();
             return ResponseEntity.ok(kpis);
         } catch (Exception e) {
+            log.error("Unable to load dashboard KPIs", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -32,6 +36,7 @@ public class DashboardController {
             Map<String, Object> enrollmentData = dashboardService.getEnrollmentTrend(period);
             return ResponseEntity.ok(enrollmentData);
         } catch (Exception e) {
+            log.error("Unable to load enrollment trend", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -43,6 +48,7 @@ public class DashboardController {
             Map<String, Object> revenueData = dashboardService.getRevenueOverview(period);
             return ResponseEntity.ok(revenueData);
         } catch (Exception e) {
+            log.error("Unable to load revenue overview", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -54,6 +60,7 @@ public class DashboardController {
             Map<String, Object> activityData = dashboardService.getRecentActivity(limit);
             return ResponseEntity.ok(activityData);
         } catch (Exception e) {
+            log.error("Unable to load recent activity", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -64,6 +71,7 @@ public class DashboardController {
             Map<String, Object> courseData = dashboardService.getCourseDistribution();
             return ResponseEntity.ok(courseData);
         } catch (Exception e) {
+            log.error("Unable to load course distribution", e);
             return ResponseEntity.internalServerError().build();
         }
     }
@@ -74,6 +82,7 @@ public class DashboardController {
             Map<String, Object> paymentData = dashboardService.getPaymentMethodsDistribution();
             return ResponseEntity.ok(paymentData);
         } catch (Exception e) {
+            log.error("Unable to load payment-method distribution", e);
             return ResponseEntity.internalServerError().build();
         }
     }

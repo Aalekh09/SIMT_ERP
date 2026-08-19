@@ -371,6 +371,12 @@
     font-size: 0.82rem;
 }
 
+#allStudentsTable { min-width: 1850px; table-layout: auto; }
+#allStudentsTable th, #allStudentsTable td { vertical-align: middle; }
+#allStudentsTable th:first-child, #allStudentsTable td:first-child { width:72px; min-width:72px; text-align:center; position:sticky; left:0; z-index:7; background:#fff; }
+#allStudentsTable th:nth-child(2), #allStudentsTable td:nth-child(2) { width:70px; min-width:70px; position:sticky; left:72px; z-index:7; background:#fff; box-shadow:3px 0 5px rgba(15,23,42,.06); }
+#allStudentsTable input[type="checkbox"] { width:18px; height:18px; accent-color:#2563eb; cursor:pointer; }
+
 .report-table thead th {
     padding: 0.65rem 1rem;
     background: #f8fafc;

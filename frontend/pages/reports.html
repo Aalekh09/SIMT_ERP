@@ -305,6 +305,7 @@
                                 <select id="allStudentsMonthPicker" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; margin-right: 10px;">
                                     <option value="">All Months</option>
                                 </select>
+                                <select id="allStudentsTimingPicker" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; margin-right: 10px;"><option value="">All Batch Timings</option></select>
                                 <button class="action-btn" id="loadAllStudentsBtn">
                                     <i class="fas fa-sync-alt"></i> Refresh
                                 </button>
@@ -394,6 +395,8 @@
             const tableBody = document.querySelector('#allStudentsTable tbody');
             const monthPicker = document.getElementById('allStudentsMonthPicker');
             const selectedMonth = monthPicker ? monthPicker.value : '';
+            const timingPicker = document.getElementById('allStudentsTimingPicker');
+            const selectedTiming = timingPicker ? timingPicker.value : '';
             
             if (countDiv) {
                 countDiv.textContent = 'Loading students...';
@@ -405,8 +408,17 @@
                     if (!response.ok) throw new Error('HTTP error');
                     return response.json();
                 })
-                .then(students => {
+                .then(async students => {
+                    if (window.enrichStudentsWithBatchTimings) {
+                        students = await window.enrichStudentsWithBatchTimings(students);
+                    }
                     allStudentsOriginalData = students;
+                    if (timingPicker) {
+                        const normalize = window.normalizeReportTime || (value => value ? String(value).slice(0, 5) : '');
+                        const timings = [...new Set(students.filter(s => s.timingStartTime && s.timingEndTime).map(s => `${normalize(s.timingStartTime)}|${normalize(s.timingEndTime)}`))].sort();
+                        timingPicker.innerHTML = '<option value="">All Batch Timings</option>' + timings.map(value => `<option value="${value}">${value.replace('|', ' - ')}</option>`).join('');
+                        timingPicker.value = selectedTiming;
+                    }
                     
                     // Filter by month if selected (show students present during that month)
                     if (selectedMonth) {
@@ -449,6 +461,11 @@
                     } else {
                         allStudentsData = students;
                     }
+                    if (selectedTiming) {
+                        const [start, end] = selectedTiming.split('|');
+                        const normalize = window.normalizeReportTime || (value => value ? String(value).slice(0, 5) : '');
+                        allStudentsData = allStudentsData.filter(student => normalize(student.timingStartTime) === start && normalize(student.timingEndTime) === end);
+                    }
                     
                     allStudentsCurrentPage = 1;
                     
@@ -458,7 +475,7 @@
                         return;
                     }
                     
-                    if (countDiv) countDiv.textContent = selectedMonth ? `Total Students: ${allStudentsData.length} (filtered)` : `Total Students: ${allStudentsData.length}`;
+                    if (countDiv) countDiv.textContent = (selectedMonth || selectedTiming) ? `Total Students: ${allStudentsData.length} (filtered)` : `Total Students: ${allStudentsData.length}`;
                     renderAllStudentsPage();
                     addAllStudentsPaginationControls();
                 })
@@ -703,6 +720,8 @@
                 });
                 
                 monthPicker.addEventListener('change', loadAllStudentsInline);
+                const timingPicker = document.getElementById('allStudentsTimingPicker');
+                if (timingPicker) timingPicker.addEventListener('change', loadAllStudentsInline);
             }
         });
         

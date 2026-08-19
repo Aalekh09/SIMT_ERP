@@ -13,23 +13,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('printIdCard').addEventListener('click', () => window.print());
 
     try {
-        const [profile, fees, card, certificates, announcements, reminders, sessions] = await Promise.all([
+        const [profile, fees, card, certificates, announcements, reminders] = await Promise.all([
             get('/api/student/me/profile'), get('/api/student/me/fees'), get('/api/student/me/id-card'),
             get('/api/student/me/certificates'), get('/api/student/me/announcements'),
-            get('/api/student/me/reminders'), get('/api/student/me/security/sessions')
+            get('/api/student/me/reminders')
         ]);
         renderProfile(profile);
         renderFees(fees);
         renderCard(card);
         renderCertificates(certificates);
         renderUpdates(announcements, reminders);
-        renderSessions(sessions);
     } catch (error) {
         const box = document.getElementById('studentError');
         box.hidden = false;
         box.textContent = error.message;
     }
-    initializePasswordForm();
 });
 
 function initializeStudentTheme() {
@@ -88,7 +86,8 @@ function renderFees(fees) {
 }
 
 function renderCard(card) {
-    document.getElementById('studentIdCard').innerHTML = `<div class="id-card-top"><div><strong>SIMT</strong><br><small>Saha Institute of Management & Technology</small></div><strong>STUDENT ID CARD</strong></div><div class="id-card-body"><div class="student-avatar"><i class="fas fa-user-graduate"></i></div><div class="id-lines"><h2>${escapeHtml(safe(card.name))}</h2><p><b>ID:</b> ${escapeHtml(safe(card.studentId))}</p><p><b>Course:</b> ${escapeHtml(safe(card.course))}</p><p><b>Duration:</b> ${escapeHtml(safe(card.courseDuration))}</p><p><b>Admitted:</b> ${escapeHtml(safe(card.admissionDate))}</p></div></div>`;
+    const photo = card.photo ? `${window.API_BASE || ''}/api/students/photo/${encodeURIComponent(card.photo)}` : '';
+    document.getElementById('studentIdCard').innerHTML = `<div class="id-card-top"><div><strong>SIMT</strong><br><small>Saha Institute of Management & Technology</small></div><strong>STUDENT ID CARD</strong></div><div class="id-card-body"><div class="student-avatar">${photo ? `<img src="${photo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span>` : '<i class="fas fa-user-graduate"></i>'}</div><div class="id-lines"><h2>${escapeHtml(safe(card.name))}</h2><p><b>ID:</b> ${escapeHtml(safe(card.studentId))}</p><p><b>Course:</b> ${escapeHtml(safe(card.course))}</p><p><b>Duration:</b> ${escapeHtml(safe(card.courseDuration))}</p><p><b>Admitted:</b> ${escapeHtml(safe(card.admissionDate))}</p></div></div>`;
 }
 
 function renderCertificates(data) {

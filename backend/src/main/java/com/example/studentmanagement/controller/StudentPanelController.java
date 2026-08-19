@@ -68,18 +68,19 @@ public class StudentPanelController {
     public Map<String, Object> idCard(@AuthenticationPrincipal AuthenticatedUser user) {
         Student student = currentStudent(user);
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("studentId", AuthenticationService.formatStudentId(student.getId()));
+        result.put("studentId", displayStudentId(student));
         result.put("name", student.getName());
         result.put("course", student.getCourses());
         result.put("courseDuration", student.getCourseDuration());
         result.put("admissionDate", student.getAdmissionDate());
+        result.put("photo", student.getPhoto());
         return result;
     }
 
     @GetMapping("/certificates")
     public Map<String, Object> certificates(@AuthenticationPrincipal AuthenticatedUser user) {
         Student student = currentStudent(user);
-        String studentCode = AuthenticationService.formatStudentId(student.getId());
+        String studentCode = displayStudentId(student);
         Map<Long, com.example.studentmanagement.model.Certificate> unique = new LinkedHashMap<>();
         certificateRepository.findByStudent(student).forEach(item -> unique.put(item.getId(), item));
         certificateRepository.findByRegistrationNumber(studentCode).forEach(item -> unique.put(item.getId(), item));
@@ -130,6 +131,11 @@ public class StudentPanelController {
                 metadata.issuedAt(), metadata.expiresAt(), true));
     }
 
+    private String displayStudentId(Student student) {
+        return student.getStudentCode() == null || student.getStudentCode().isBlank()
+                ? AuthenticationService.formatStudentId(student.getId()) : student.getStudentCode();
+    }
+
     private Student currentStudent(AuthenticatedUser user) {
         if (user == null || user.studentId() == null) {
             throw new IllegalStateException("Authenticated student was not found");
@@ -140,7 +146,7 @@ public class StudentPanelController {
 
     private Map<String, Object> profileOf(Student student) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("studentId", AuthenticationService.formatStudentId(student.getId()));
+        result.put("studentId", displayStudentId(student));
         result.put("name", student.getName());
         result.put("dob", student.getDob());
         result.put("fatherName", student.getFatherName());
@@ -149,6 +155,7 @@ public class StudentPanelController {
         result.put("courseDuration", student.getCourseDuration());
         result.put("email", student.getEmail());
         result.put("phoneNumber", student.getPhoneNumber());
+        result.put("photo", student.getPhoto());
         result.put("address", student.getAddress());
         result.put("admissionDate", student.getAdmissionDate());
         result.put("completed", student.getCompleted());

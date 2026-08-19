@@ -58,6 +58,11 @@ public class BatchController {
         if (batchOpt.isEmpty()) throw new RuntimeException("Batch not found");
         Batch batch = batchOpt.get();
         Set<Student> students = new HashSet<>(studentRepository.findAllById(studentIds));
+        students.forEach(student -> {
+            student.setTimingStartTime(batch.getStartTime());
+            student.setTimingEndTime(batch.getEndTime());
+        });
+        studentRepository.saveAll(students);
         batch.setStudents(students);
         return batchRepository.save(batch);
     }
@@ -106,4 +111,4 @@ public class BatchController {
         
         return batchRepository.save(batch);
     }
-} 
+}

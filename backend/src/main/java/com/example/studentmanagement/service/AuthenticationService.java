@@ -41,9 +41,12 @@ public class AuthenticationService {
 
         Long studentId = parseStudentId(normalizedLogin);
         if (studentId != null) {
-            Student student = studentRepository.findById(studentId).orElse(null);
+            Student student = studentRepository.findByStudentCodeIgnoreCase(normalizedLogin)
+                    .orElseGet(() -> studentRepository.findById(studentId).orElse(null));
             if (student != null && dobMatches(student.getDob(), password)) {
-                return new AuthenticatedUser(formatStudentId(student.getId()), UserRole.STUDENT, student.getId());
+                String displayId = student.getStudentCode() == null || student.getStudentCode().isBlank()
+                        ? formatStudentId(student.getId()) : student.getStudentCode();
+                return new AuthenticatedUser(displayId, UserRole.STUDENT, student.getId());
             }
         }
         throw new IllegalArgumentException("Invalid login ID or password");

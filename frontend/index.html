@@ -242,6 +242,11 @@
                             </div>
                             <div class="form-grid">
                                 <div class="form-group">
+                                    <label for="manualStudentId">Student ID <span class="optional-label">(optional)</span></label>
+                                    <div class="manual-id-control"><span>STU</span><input type="number" id="manualStudentId" min="1" placeholder="Auto-generated if blank"></div>
+                                    <small class="form-text">Leave blank for an automatic ID, or type the numeric ID manually.</small>
+                                </div>
+                                <div class="form-group">
                                     <label for="name">Full Name *</label>
                                     <input type="text" id="name" required placeholder="Enter full name">
                                 </div>
@@ -366,6 +371,11 @@
                                 <h3>Document Upload</h3>
                             </div>
                             <div class="form-grid">
+                                <div class="form-group photo-upload-group">
+                                    <label for="studentPhoto">Student Photo</label>
+                                    <input type="file" id="studentPhoto" accept="image/jpeg,image/png,image/webp">
+                                    <small class="form-text">JPG, PNG or WebP, maximum 5MB. Used on the profile and ID card.</small>
+                                </div>
                                 <div class="form-group">
                                     <label for="tenthClassDocument">10th Class Document</label>
                                     <input type="file" id="tenthClassDocument" accept=".pdf,.jpg,.jpeg,.png"
@@ -985,7 +995,7 @@
                                 <div class="card-main-content">
                                     <div class="student-photo-container">
                                         <div class="photo-border">
-                                            <div class="student-photo">
+                                            <div class="student-photo" id="idCardPhoto">
                                                 <i class="fas fa-user-graduate"></i>
                                             </div>
                                         </div>

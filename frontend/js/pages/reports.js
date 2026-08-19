@@ -422,6 +422,37 @@ let allStudentsData = [];
 let allStudentsCurrentPage = 1;
 const allStudentsPageSize = 15;
 
+const normalizeReportTime = value => value ? String(value).slice(0, 5) : '';
+
+async function enrichStudentsWithBatchTimings(students) {
+    if (students.length && students.every(student => student.timingStartTime && student.timingEndTime)) return students;
+    try {
+        const batchesResponse = await fetch(`${API_BASE}/api/batches`);
+        if (!batchesResponse.ok) return students;
+        const batches = await batchesResponse.json();
+        const assignments = await Promise.all(batches.map(async batch => {
+            const response = await fetch(`${API_BASE}/api/batches/${batch.id}/students`);
+            return response.ok ? { batch, students: await response.json() } : { batch, students: [] };
+        }));
+        const timingByStudentId = new Map();
+        assignments.forEach(({ batch, students: assignedStudents }) => assignedStudents.forEach(student => {
+            timingByStudentId.set(String(student.id), {
+                start: normalizeReportTime(batch.startTime),
+                end: normalizeReportTime(batch.endTime)
+            });
+        }));
+        return students.map(student => {
+            const timing = timingByStudentId.get(String(student.id));
+            return timing ? { ...student, timingStartTime: timing.start, timingEndTime: timing.end } : student;
+        });
+    } catch (error) {
+        console.warn('Could not load batch timing assignments:', error);
+        return students;
+    }
+}
+window.enrichStudentsWithBatchTimings = enrichStudentsWithBatchTimings;
+window.normalizeReportTime = normalizeReportTime;
+
 async function loadAllStudents() {
     console.log('loadAllStudents called');
     const countDiv = document.getElementById('allStudentsCount');
@@ -442,7 +473,7 @@ async function loadAllStudents() {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         
-        const students = await response.json();
+        const students = await enrichStudentsWithBatchTimings(await response.json());
         allStudentsData = students;
         allStudentsCurrentPage = 1;
         
@@ -484,6 +515,7 @@ function renderAllStudentsPage() {
         
         return `
             <tr>
+                <td style="text-align:center"><input type="checkbox" ${student.completed === true ? 'checked' : ''} onchange="toggleStudentComplete(${student.id}, this)" aria-label="Mark ${student.name || 'student'} complete"></td>
                 <td>${globalIndex}</td>
                 <td>${student.name || 'N/A'}</td>
                 <td>${student.fatherName || 'N/A'}</td>

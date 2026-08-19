@@ -50,8 +50,10 @@ public class StudentController {
             @RequestParam("courseDuration") String courseDuration,
             @RequestParam("totalCourseFee") String totalCourseFee,
             @RequestParam("admissionDate") String admissionDate,
+            @RequestParam(value = "studentId", required = false) Long studentId,
             @RequestParam(value = "batchId", required = false) Long batchId,
-            @RequestParam(value = "tenthClassDocument", required = false) MultipartFile tenthClassDocument) {
+            @RequestParam(value = "tenthClassDocument", required = false) MultipartFile tenthClassDocument,
+            @RequestParam(value = "photo", required = false) MultipartFile photo) {
         
         try {
             if (name == null || name.isBlank() || fatherName == null || fatherName.isBlank() || motherName == null || motherName.isBlank()
@@ -67,6 +69,13 @@ public class StudentController {
             System.out.println("File size: " + (tenthClassDocument != null ? tenthClassDocument.getSize() : "0"));
             
             Student student = new Student();
+            if (studentId != null) {
+                String requestedCode = String.format("STU%04d", studentId);
+                if (studentId <= 0 || studentService.studentCodeExists(requestedCode)) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "The manually entered student ID is invalid or already in use."));
+                }
+                student.setStudentCode(requestedCode);
+            }
             student.setName(name);
             student.setFatherName(fatherName);
             student.setMotherName(motherName);
@@ -102,8 +111,18 @@ public class StudentController {
             } else {
                 System.out.println("No file to upload");
             }
+            if (photo != null && !photo.isEmpty()) {
+                if (photo.getContentType() == null || !photo.getContentType().startsWith("image/")) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "Student photo must be an image file."));
+                }
+                student.setPhoto(saveDocument(photo, "student_photo"));
+            }
 
             Student savedStudent = studentService.createStudent(student);
+            if (savedStudent.getStudentCode() == null || savedStudent.getStudentCode().isBlank()) {
+                savedStudent.setStudentCode(String.format("STU%04d", savedStudent.getId()));
+                savedStudent = studentService.updateStudent(savedStudent.getId(), savedStudent);
+            }
             System.out.println("Student created with ID: " + savedStudent.getId());
             
             // Assign student to batch if batchId is provided
@@ -160,6 +179,27 @@ public class StudentController {
         return ResponseEntity.ok(studentService.updateStudent(id, student));
     }
 
+    @PostMapping("/{id}/photo")
+    public ResponseEntity<?> updateStudentPhoto(@PathVariable Long id,
+            @RequestParam("photo") MultipartFile photo) {
+        try {
+            if (photo == null || photo.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Please select a student photo."));
+            }
+            if (photo.getSize() > 5 * 1024 * 1024) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Student photo must be less than 5MB."));
+            }
+            if (photo.getContentType() == null || !photo.getContentType().startsWith("image/")) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Student photo must be an image file."));
+            }
+            String filename = saveDocument(photo, "student_photo");
+            return ResponseEntity.ok(studentService.updateStudentPhoto(id, filename));
+        } catch (Exception exception) {
+            exception.printStackTrace();
+            return ResponseEntity.badRequest().body(Map.of("message", "Unable to upload student photo."));
+        }
+    }
+
     // Payment-only update (prevents sending huge student JSON from frontend)
     @PostMapping("/{id}/payments")
     public ResponseEntity<Student> addPaymentToStudent(@PathVariable Long id, @RequestBody Map<String, Object> body) {
@@ -206,8 +246,20 @@ public class StudentController {
 
     @GetMapping("/document/{filename}")
     public ResponseEntity<org.springframework.core.io.Resource> getDocument(@PathVariable String filename) {
+        return serveUploadedFile(filename);
+    }
+
+    @GetMapping("/photo/{filename}")
+    public ResponseEntity<org.springframework.core.io.Resource> getStudentPhoto(@PathVariable String filename) {
+        if (filename == null || !Paths.get(filename).getFileName().toString().startsWith("student_photo_")) {
+            return ResponseEntity.notFound().build();
+        }
+        return serveUploadedFile(filename);
+    }
+
+    private ResponseEntity<org.springframework.core.io.Resource> serveUploadedFile(String filename) {
         try {
-            Path filePath = Paths.get("frontend/uploads/documents/" + filename);
+            Path filePath = resolveDocumentPath(filename);
             System.out.println("Looking for file at: " + filePath.toAbsolutePath());
             
             org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
@@ -350,8 +402,7 @@ public class StudentController {
 
     private String saveDocument(MultipartFile file, String documentType) throws IOException {
         // Create uploads directory if it doesn't exist
-        String uploadDir = "frontend/uploads/documents/";
-        File directory = new File(uploadDir);
+        File directory = primaryDocumentsDirectory().toFile();
         if (!directory.exists()) {
             directory.mkdirs();
             System.out.println("Created directory: " + directory.getAbsolutePath());
@@ -374,5 +425,27 @@ public class StudentController {
         
         // Return just the filename for storage in database
         return uniqueFilename;
+    }
+
+    private Path primaryDocumentsDirectory() {
+        String configuredUploadDir = System.getenv("UPLOAD_DIR");
+        if (configuredUploadDir != null && !configuredUploadDir.isBlank()) {
+            return Paths.get(configuredUploadDir, "documents").toAbsolutePath().normalize();
+        }
+        Path workingDirectory = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        Path backendDirectory = Files.exists(workingDirectory.resolve("backend/pom.xml"))
+                ? workingDirectory.resolve("backend") : workingDirectory;
+        return backendDirectory.resolve("data/uploads/documents").normalize();
+    }
+
+    private Path resolveDocumentPath(String filename) {
+        String safeFilename = Paths.get(filename).getFileName().toString();
+        Path workingDirectory = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        List<Path> candidates = List.of(
+                primaryDocumentsDirectory().resolve(safeFilename),
+                workingDirectory.resolve("frontend/uploads/documents").resolve(safeFilename),
+                workingDirectory.resolve("backend/frontend/uploads/documents").resolve(safeFilename),
+                workingDirectory.resolve("../frontend/uploads/documents").normalize().resolve(safeFilename));
+        return candidates.stream().filter(Files::isRegularFile).findFirst().orElse(candidates.get(0));
     }
 }
