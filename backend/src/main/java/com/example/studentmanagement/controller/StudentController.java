@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -401,12 +400,9 @@ public class StudentController {
     }
 
     private String saveDocument(MultipartFile file, String documentType) throws IOException {
-        // Create uploads directory if it doesn't exist
-        File directory = primaryDocumentsDirectory().toFile();
-        if (!directory.exists()) {
-            directory.mkdirs();
-            System.out.println("Created directory: " + directory.getAbsolutePath());
-        }
+        // Resolve the upload directory once and use that exact path for the write.
+        Path uploadDirectory = primaryDocumentsDirectory();
+        Files.createDirectories(uploadDirectory);
 
         // Generate unique filename
         String originalFilename = file.getOriginalFilename();
@@ -417,8 +413,8 @@ public class StudentController {
         String uniqueFilename = documentType + "_" + UUID.randomUUID().toString() + fileExtension;
         
         // Save file
-        Path filePath = Paths.get(uploadDir + uniqueFilename);
-        Files.write(filePath, file.getBytes());
+        Path filePath = uploadDirectory.resolve(uniqueFilename);
+        file.transferTo(filePath);
         
         System.out.println("File saved successfully: " + filePath.toAbsolutePath());
         System.out.println("Returning filename: " + uniqueFilename);
