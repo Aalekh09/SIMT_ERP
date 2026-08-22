@@ -86,7 +86,18 @@ function initializeMobileMenu() {
 }
 
 // Initialize mobile menu when DOM is loaded
-document.addEventListener('DOMContentLoaded', initializeMobileMenu);
+document.addEventListener('DOMContentLoaded', () => {
+    initializeMobileMenu();
+    const enquiryDate = document.getElementById('enquiryDate');
+    const followUpDate = document.getElementById('expectedFollowUpDate');
+    const today = new Date();
+    if (enquiryDate && !enquiryDate.value) enquiryDate.value = today.toISOString().split('T')[0];
+    if (followUpDate && !followUpDate.value) {
+        const suggested = new Date(today);
+        suggested.setDate(suggested.getDate() + 1);
+        followUpDate.value = suggested.toISOString().split('T')[0];
+    }
+});
 
 // === Theme Toggle Functionality ===
 function initializeThemeToggle() {
@@ -201,6 +212,7 @@ function applyFilters() {
     const selectedMonth = monthFilter ? monthFilter.value : '';
     const searchTerm = searchEnquiryInput.value.toLowerCase();
     const chosenStatus = statusFilter ? statusFilter.value : 'all';
+    const followUpChoice = document.getElementById('followUpFilter')?.value || 'all';
 
     let filteredEnquiries = allEnquiries;
 
@@ -240,6 +252,15 @@ function applyFilters() {
         filteredEnquiries = filteredEnquiries.filter(e => !e.convertedToStudent);
     } else if (chosenStatus === 'converted') {
         filteredEnquiries = filteredEnquiries.filter(e => e.convertedToStudent);
+    }
+    if (followUpChoice !== 'all') {
+        const today = new Date().toISOString().split('T')[0];
+        filteredEnquiries = filteredEnquiries.filter(e => {
+            if (!e.expectedFollowUpDate || e.convertedToStudent) return false;
+            if (followUpChoice === 'today') return e.expectedFollowUpDate === today;
+            if (followUpChoice === 'overdue') return e.expectedFollowUpDate < today;
+            return e.expectedFollowUpDate > today;
+        });
     }
 
     displayEnquiries(filteredEnquiries);
@@ -379,11 +400,14 @@ function initializeEnquiriesPagination() {
 // Render a single enquiry row for pagination
 function renderEnquiryRow(enquiry, index) {
     const isConfirmed = enquiry.convertedToStudent;
+    const today = new Date().toISOString().split('T')[0];
+    const followUpClass = !isConfirmed && enquiry.expectedFollowUpDate && enquiry.expectedFollowUpDate < today ? 'followup-overdue' : (!isConfirmed && enquiry.expectedFollowUpDate === today ? 'followup-today' : '');
     const row = `
         <tr>
             <td>${enquiry.name}</td>
             <td>${enquiry.fatherName || ''}</td>
             <td>${new Date(enquiry.dateOfEnquiry).toLocaleDateString()}</td>
+            <td><span class="followup-date ${followUpClass}">${enquiry.expectedFollowUpDate ? new Date(enquiry.expectedFollowUpDate + 'T00:00:00').toLocaleDateString('en-IN') : 'Not set'}</span></td>
             <td>${enquiry.takenBy || 'N/A'}</td>
             <td>${enquiry.phoneNumber}</td>
             <td>${enquiry.course || ''}</td>
@@ -433,9 +457,6 @@ function renderEnquiryRow(enquiry, index) {
 
 // Display enquiries in table
 function displayEnquiries(enquiries) {
-    // Store all enquiries globally
-    allEnquiries = enquiries;
-
     // Initialize pagination if not already done
     if (!enquiriesPagination) {
         initializeEnquiriesPagination();
@@ -558,6 +579,7 @@ enquiryForm.addEventListener('submit', async (e) => {
             remarks: document.getElementById('remarks').value,
             dateOfEnquiry: document.getElementById('enquiryDate').value,
             takenBy: document.getElementById('takenBy').value,
+            expectedFollowUpDate: document.getElementById('expectedFollowUpDate').value,
             convertedToStudent: false
         };
 
@@ -588,6 +610,8 @@ enquiryForm.addEventListener('submit', async (e) => {
         showNotification('Error submitting enquiry: ' + error.message, true);
     }
 });
+
+document.getElementById('followUpFilter')?.addEventListener('change', applyFilters);
 
 // Convert enquiry to student
 async function convertToStudent(id) {

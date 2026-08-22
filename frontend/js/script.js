@@ -344,6 +344,7 @@ const tabContents = document.querySelectorAll('.tab-content');
 let editingStudentId = null;
 // Declare a global variable to store students
 let allStudents = [];
+let activeStudentStatus = 'current';
 
 // Declare a global variable for the active tab ID
 let activeTabId = 'list'; // Default to list panel
@@ -478,6 +479,7 @@ async function fetchStudents() {
         console.log('Received students:', students);
         // Store fetched students in the global variable
         allStudents = students;
+        initializeStudentListFilters();
 
         // Initialize pagination if not already done
         if (!studentsPagination) {
@@ -485,7 +487,7 @@ async function fetchStudents() {
         }
 
         // Update pagination with new data
-        studentsPagination.updateData(students);
+        applyStudentListFilters();
 
         // Update stats
         updateStats(students);
@@ -507,6 +509,7 @@ function initializeStudentsPagination() {
             const term = searchTerm.toLowerCase();
             return (
                 student.name?.toLowerCase().includes(term) ||
+                student.fatherName?.toLowerCase().includes(term) ||
                 student.email?.toLowerCase().includes(term) ||
                 student.phoneNumber?.includes(term) ||
                 student.courses?.toLowerCase().includes(term) ||
@@ -531,6 +534,65 @@ function initializeStudentsPagination() {
 function toUpperCase(text) {
     if (!text) return '';
     return text.toUpperCase();
+}
+
+function initializeStudentListFilters() {
+    if (!window._studentStatusFromUrlApplied) {
+        const requestedStatus = new URLSearchParams(window.location.search).get('status');
+        if (['current', 'completed', 'all'].includes(requestedStatus)) activeStudentStatus = requestedStatus;
+        window._studentStatusFromUrlApplied = true;
+    }
+    const courseFilter = document.getElementById('studentCourseFilter');
+    if (courseFilter) {
+        const selected = courseFilter.value;
+        courseFilter.innerHTML = '<option value="">All Courses</option>' + [...new Set(allStudents.map(s => s.courses).filter(Boolean))]
+            .sort().map(course => `<option value="${course}">${course}</option>`).join('');
+        courseFilter.value = selected;
+        if (!courseFilter.dataset.bound) {
+            courseFilter.addEventListener('change', applyStudentListFilters);
+            courseFilter.dataset.bound = 'true';
+        }
+    }
+    const feeFilter = document.getElementById('studentFeeFilter');
+    if (feeFilter && !feeFilter.dataset.bound) {
+        feeFilter.addEventListener('change', applyStudentListFilters);
+        feeFilter.dataset.bound = 'true';
+    }
+    document.querySelectorAll('#studentStatusTabs .status-tab').forEach(button => {
+        button.classList.toggle('active', button.dataset.status === activeStudentStatus);
+        if (!button.dataset.bound) {
+            button.addEventListener('click', () => {
+                activeStudentStatus = button.dataset.status;
+                document.querySelectorAll('#studentStatusTabs .status-tab').forEach(tab => tab.classList.toggle('active', tab === button));
+                applyStudentListFilters();
+            });
+            button.dataset.bound = 'true';
+        }
+    });
+    const current = allStudents.filter(s => s.completed !== true).length;
+    const completed = allStudents.filter(s => s.completed === true).length;
+    const setCount = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    setCount('currentStudentsCount', current);
+    setCount('completedStudentsCount', completed);
+    setCount('overallStudentsCount', allStudents.length);
+}
+
+function applyStudentListFilters() {
+    const course = document.getElementById('studentCourseFilter')?.value || '';
+    const fee = document.getElementById('studentFeeFilter')?.value || '';
+    let filtered = allStudents.filter(student => {
+        if (activeStudentStatus === 'current' && student.completed === true) return false;
+        if (activeStudentStatus === 'completed' && student.completed !== true) return false;
+        if (course && student.courses !== course) return false;
+        const paid = Number(student.paidAmount || 0);
+        const balance = Number(student.remainingAmount ?? (Number(student.totalCourseFee || 0) - paid));
+        if (fee === 'paid' && balance > 0) return false;
+        if (fee === 'pending' && !(balance > 0 && paid > 0)) return false;
+        if (fee === 'unpaid' && paid > 0) return false;
+        return true;
+    });
+    if (studentsPagination) studentsPagination.updateData(filtered);
+    updateStats(filtered);
 }
 
 function displayStudentId(student) {
@@ -577,6 +639,8 @@ async function toggleStudentCompleteStatus(studentId, element) {
         }
         
         showNotification(`Student marked as ${newCompletedStatus ? 'complete' : 'incomplete'}`, false);
+        initializeStudentListFilters();
+        applyStudentListFilters();
         
     } catch (err) {
         console.error('Error updating student status:', err);
@@ -604,6 +668,7 @@ function renderStudentRow(student, index) {
                     <div class="student-details">
                         <span class="student-name clickable" data-id="${student.id}">${toUpperCase(student.name) || 'N/A'}</span>
                         <span class="student-id">ID: ${displayStudentId(student)}</span>
+                        <span class="student-father">Father: ${toUpperCase(student.fatherName) || 'N/A'}</span>
                     </div>
                 </div>
             </td>
@@ -718,8 +783,14 @@ function attachStudentRowEventListeners(student) {
                         studentSelect.innerHTML = '<option value="">Select Student</option>';
 
                         // Add the selected student as an option
-                        const option = new Option(toUpperCase(student.name), student.id);
+                        const option = new Option(`${displayStudentId(student)} — ${toUpperCase(student.name)} — Father: ${toUpperCase(student.fatherName || 'N/A')} — ${student.courses || 'N/A'}`, student.id);
+                        option.setAttribute('data-name', student.name || '');
                         option.setAttribute('data-phone', student.phoneNumber);
+                        option.setAttribute('data-father', student.fatherName || '');
+                        option.setAttribute('data-course', student.courses || '');
+                        option.setAttribute('data-total', student.totalCourseFee || 0);
+                        option.setAttribute('data-paid', student.paidAmount || 0);
+                        option.setAttribute('data-balance', student.remainingAmount || 0);
                         option.selected = true;
                         studentSelect.appendChild(option);
 
@@ -733,6 +804,7 @@ function attachStudentRowEventListeners(student) {
                             summaryId.textContent = `ID: STU${String(student.id).padStart(4, '0')}`;
                             studentSummary.style.display = 'flex';
                         }
+                        updateSelectedPaymentStudent();
                     }
 
                     // Pre-fill description with student's course
@@ -1302,6 +1374,31 @@ const cancelPaymentBtn = document.getElementById('cancelPaymentBtn');
 const studentSelect = document.getElementById('studentSelect');
 const paymentsTableBody = document.querySelector('#paymentsTable tbody');
 
+function updateSelectedPaymentStudent() {
+    const option = studentSelect?.options[studentSelect.selectedIndex];
+    const hasStudent = option && option.value;
+    const strip = document.getElementById('paymentBalanceStrip');
+    const summary = document.getElementById('selectedStudentSummary');
+    if (strip) strip.style.display = hasStudent ? 'grid' : 'none';
+    if (summary) summary.style.display = hasStudent ? 'flex' : 'none';
+    if (!hasStudent) return;
+    const total = Number(option.getAttribute('data-total') || 0);
+    const paid = Number(option.getAttribute('data-paid') || 0);
+    const balance = Number(option.getAttribute('data-balance') || 0);
+    document.getElementById('summaryStudentName').textContent = option.getAttribute('data-name') || option.text;
+    document.getElementById('summaryStudentId').textContent = `ID: ${option.text.split(' — ')[0]}`;
+    document.getElementById('summaryStudentMeta').textContent = `Father: ${option.getAttribute('data-father') || 'N/A'} • ${option.getAttribute('data-course') || 'N/A'}`;
+    document.getElementById('paymentTotalFee').textContent = `₹${total.toFixed(2)}`;
+    document.getElementById('paymentAlreadyPaid').textContent = `₹${paid.toFixed(2)}`;
+    document.getElementById('paymentBalanceDue').textContent = `₹${balance.toFixed(2)}`;
+    const amount = document.getElementById('amount');
+    amount.max = balance;
+    amount.value = balance > 0 ? balance.toFixed(2) : '';
+    document.getElementById('amountLimitHint').textContent = `Maximum payable: ₹${balance.toFixed(2)}. A higher amount is not allowed.`;
+}
+
+if (studentSelect) studentSelect.addEventListener('change', updateSelectedPaymentStudent);
+
 // Initialize payment form
 if (paymentForm) {
     paymentForm.addEventListener('submit', async (e) => {
@@ -1313,12 +1410,18 @@ if (paymentForm) {
             return;
         }
 
-        const studentName = studentSelect.options[studentSelect.selectedIndex].text;
+        const selectedOption = studentSelect.options[studentSelect.selectedIndex];
+        const studentName = selectedOption.getAttribute('data-name') || selectedOption.text;
         const studentPhone = studentSelect.options[studentSelect.selectedIndex].getAttribute('data-phone');
         const paymentAmount = parseFloat(document.getElementById('amount').value);
 
         if (!paymentAmount || paymentAmount <= 0) {
             showNotification('Please enter a valid amount', true);
+            return;
+        }
+        const maximumPayable = Number(selectedOption.getAttribute('data-balance') || 0);
+        if (paymentAmount > maximumPayable) {
+            showNotification(`Payment cannot exceed the remaining balance of ₹${maximumPayable.toFixed(2)}`, true);
             return;
         }
 
@@ -1338,16 +1441,6 @@ if (paymentForm) {
         };
 
         try {
-            // Update student's payment information (payment-only endpoint)
-            const updateResponse = await fetch(`${API_URL}/${studentId}/payments`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: paymentAmount })
-            });
-
-            if (!updateResponse.ok) throw new Error('Failed to update student payment information');
-
-            // Then add the payment record
             const paymentResponse = await fetch(PAYMENT_API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1366,7 +1459,7 @@ if (paymentForm) {
                 fetchStudents(); // Refresh the student list to show updated payment info
                 generateReceipt(payment);
             } else {
-                throw new Error('Failed to create payment record');
+                throw new Error('Payment is invalid or exceeds the student balance');
             }
         } catch (error) {
             showNotification(error.message || 'Error adding payment', true);
@@ -1412,12 +1505,19 @@ async function loadStudentsForPayment() {
     try {
         const response = await fetch(API_URL);
         const students = await response.json();
+        window._allStudentsForPayment = students.filter(student => Number(student.remainingAmount ?? 0) > 0);
         studentSelect.innerHTML = '<option value="">Select Student</option>';
-        students.forEach(student => {
+        window._allStudentsForPayment.forEach(student => {
             const option = document.createElement('option');
             option.value = student.id;
-            option.textContent = student.name;
+            option.textContent = `${displayStudentId(student)} — ${student.name} — Father: ${student.fatherName || 'N/A'} — ${student.courses || 'N/A'}`;
+            option.setAttribute('data-name', student.name || '');
             option.setAttribute('data-phone', student.phoneNumber);
+            option.setAttribute('data-father', student.fatherName || '');
+            option.setAttribute('data-course', student.courses || '');
+            option.setAttribute('data-total', student.totalCourseFee || 0);
+            option.setAttribute('data-paid', student.paidAmount || 0);
+            option.setAttribute('data-balance', student.remainingAmount || 0);
             studentSelect.appendChild(option);
         });
     } catch (error) {
@@ -1453,6 +1553,8 @@ function initializePaymentsPagination() {
             const term = searchTerm.toLowerCase();
             return (payment.receiptNumber && payment.receiptNumber.toLowerCase().includes(term)) ||
                 (payment.student && payment.student.name && payment.student.name.toLowerCase().includes(term)) ||
+                (payment.student && payment.student.fatherName && payment.student.fatherName.toLowerCase().includes(term)) ||
+                (payment.student && payment.student.courses && payment.student.courses.toLowerCase().includes(term)) ||
                 (payment.amount && payment.amount.toString().includes(term)) ||
                 (payment.paymentMethod && payment.paymentMethod.toLowerCase().includes(term)) ||
                 (payment.status && payment.status.toLowerCase().includes(term));
@@ -1479,7 +1581,8 @@ function renderPaymentRow(payment, index) {
     return `
         <tr>
             <td>${payment.receiptNumber || 'N/A'}</td>
-            <td>${payment.student ? payment.student.name : 'N/A'}</td>
+            <td><strong>${payment.student ? payment.student.name : 'N/A'}</strong><small class="table-secondary">Father: ${payment.student?.fatherName || 'N/A'}</small></td>
+            <td>${payment.student?.courses || 'N/A'}</td>
             <td>₹${payment.amount || 0}</td>
             <td>${payment.paymentMethod || 'N/A'}</td>
             <td>${payment.paymentDate ? new Date(payment.paymentDate).toLocaleDateString() : 'N/A'}</td>
@@ -2042,34 +2145,40 @@ const studentSearchInput = document.getElementById('studentSearchInput');
 if (studentSearchInput && studentSelect) {
     studentSearchInput.addEventListener('input', function () {
         const searchTerm = this.value.trim().toLowerCase();
-        // Store all students in a global variable if not already
-        if (!window._allStudentsForPayment) {
-            window._allStudentsForPayment = [];
-            for (let i = 0; i < studentSelect.options.length; i++) {
-                const opt = studentSelect.options[i];
-                if (opt.value) {
-                    window._allStudentsForPayment.push({
-                        value: opt.value,
-                        text: opt.textContent,
-                        phone: opt.getAttribute('data-phone') || ''
-                    });
-                }
-            }
-        }
-        // Filter and repopulate
+        const suggestions = document.getElementById('paymentStudentSuggestions');
         studentSelect.innerHTML = '<option value="">Select Student</option>';
-        window._allStudentsForPayment.forEach(opt => {
-            if (
-                opt.text.toLowerCase().includes(searchTerm) ||
-                opt.value.toLowerCase().includes(searchTerm)
-            ) {
+        if (!searchTerm) {
+            if (suggestions) { suggestions.hidden = true; suggestions.innerHTML = ''; }
+            updateSelectedPaymentStudent();
+            return;
+        }
+        const matches = (window._allStudentsForPayment || []).filter(student => {
+            const haystack = [student.name, student.fatherName, student.studentCode, student.id, student.phoneNumber, student.courses].join(' ').toLowerCase();
+            return haystack.includes(searchTerm);
+        }).slice(0, 8);
+        if (suggestions) {
+            suggestions.innerHTML = matches.length ? matches.map(student => `
+                <button type="button" class="payment-student-result" data-student-id="${student.id}">
+                    <span class="result-avatar">${(student.name || '?').trim().charAt(0).toUpperCase()}</span>
+                    <span class="result-primary"><strong>${student.name}</strong><small>${displayStudentId(student)} • Father: ${student.fatherName || 'N/A'}</small></span>
+                    <span class="result-secondary"><strong>${student.courses || 'N/A'}</strong><small>Due ₹${Number(student.remainingAmount || 0).toFixed(2)}</small></span>
+                </button>`).join('') : '<div class="payment-no-results">No matching student with a pending balance.</div>';
+            suggestions.hidden = false;
+            suggestions.querySelectorAll('.payment-student-result').forEach(button => button.addEventListener('click', () => {
+                const student = matches.find(item => String(item.id) === button.dataset.studentId);
+                if (!student) return;
                 const option = document.createElement('option');
-                option.value = opt.value;
-                option.textContent = opt.text;
-                if (opt.phone) option.setAttribute('data-phone', opt.phone);
+                option.value = student.id;
+                option.textContent = `${displayStudentId(student)} — ${student.name}`;
+                [['data-name', student.name], ['data-phone', student.phoneNumber], ['data-father', student.fatherName], ['data-course', student.courses], ['data-total', student.totalCourseFee], ['data-paid', student.paidAmount], ['data-balance', student.remainingAmount]].forEach(([key, value]) => option.setAttribute(key, value || 0));
+                option.selected = true;
                 studentSelect.appendChild(option);
-            }
-        });
+                studentSearchInput.value = `${student.name} — ${displayStudentId(student)}`;
+                suggestions.hidden = true;
+                updateSelectedPaymentStudent();
+            }));
+        }
+        updateSelectedPaymentStudent();
     });
 }
 
@@ -2290,7 +2399,7 @@ function showIdCard(studentId) {
     console.log('Found student for ID card:', student);
 
     // Calculate valid till date based on course duration
-    const validTill = calculateValidTillDate(student.courseDuration);
+    const validTill = calculateValidTillDate(student.courseDuration, student.admissionDate);
 
     // Update ID card content
     document.getElementById('idCardName').textContent = student.name;
@@ -2298,6 +2407,8 @@ function showIdCard(studentId) {
     document.getElementById('idCardCourse').textContent = student.courses;
     document.getElementById('idCardDuration').textContent = student.courseDuration;
     document.getElementById('idCardValidTill').textContent = validTill;
+    document.getElementById('idCardFather').textContent = student.fatherName || 'N/A';
+    document.getElementById('idCardPhone').textContent = student.phoneNumber || 'N/A';
     const photoBox = document.getElementById('idCardPhoto');
     if (photoBox) photoBox.innerHTML = student.photo
         ? `<img src="${API_BASE}/api/students/photo/${encodeURIComponent(student.photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span>`
@@ -2308,13 +2419,13 @@ function showIdCard(studentId) {
     modal.style.display = 'block';
 }
 
-function calculateValidTillDate(duration) {
-    const today = new Date();
+function calculateValidTillDate(duration, admissionDate) {
+    const today = admissionDate ? new Date(`${admissionDate}T00:00:00`) : new Date();
     let months = 0;
 
-    if (duration.includes('Month')) {
+    if ((duration || '').includes('Month')) {
         months = parseInt(duration);
-    } else if (duration.includes('Year')) {
+    } else if ((duration || '').includes('Year')) {
         months = parseInt(duration) * 12;
     }
 
@@ -2962,15 +3073,17 @@ function loadStudentLedger(studentId) {
         tableBody.innerHTML = '<tr><td colspan="7" class="loading">Loading payment history...</td></tr>';
     }
 
-    fetch(`${API_BASE}/api/payments/ledger/${studentId}`)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            }
-            return response.json();
+    Promise.all([
+        fetch(`${API_BASE}/api/payments/ledger/${studentId}`),
+        fetch(`${API_BASE}/api/students/${studentId}`)
+    ])
+        .then(async ([ledgerResponse, studentResponse]) => {
+            if (!ledgerResponse.ok) throw new Error(`Ledger request failed (${ledgerResponse.status})`);
+            if (!studentResponse.ok) throw new Error(`Student request failed (${studentResponse.status})`);
+            return Promise.all([ledgerResponse.json(), studentResponse.json()]);
         })
-        .then(payments => {
-            displayStudentLedger(studentId, payments);
+        .then(([payments, student]) => {
+            displayStudentLedger(student, Array.isArray(payments) ? payments : []);
         })
         .catch(error => {
             console.error('Error loading student ledger:', error);
@@ -2996,21 +3109,30 @@ function loadStudentLedger(studentId) {
 }
 
 // Display student ledger data
-function displayStudentLedger(studentId, payments) {
-    // Get student details
-    fetch(`${API_BASE}/api/students/${studentId}`)
-        .then(response => response.json())
-        .then(student => {
+function displayStudentLedger(student, payments) {
             // Update student info
             document.getElementById('ledgerStudentName').textContent = toUpperCase(student.name);
-            document.getElementById('ledgerStudentId').textContent = `ID: STU${String(student.id).padStart(4, '0')}`;
+            document.getElementById('ledgerStudentId').textContent = `ID: ${student.studentCode || `STU${String(student.id).padStart(4, '0')}`}`;
             document.getElementById('ledgerFatherName').textContent = `Father: ${toUpperCase(student.fatherName || 'N/A')}`;
             document.getElementById('ledgerCourse').textContent = `Course: ${toUpperCase(student.courses || 'N/A')}`;
+            document.getElementById('ledgerAdmissionDate').textContent = `Joined: ${student.admissionDate ? new Date(student.admissionDate + 'T00:00:00').toLocaleDateString('en-IN') : 'N/A'}`;
+            document.getElementById('ledgerCourseDuration').textContent = `Duration: ${student.courseDuration || 'N/A'}`;
+            const ledgerStatus = document.getElementById('ledgerStudentStatus');
+            ledgerStatus.textContent = student.completed === true ? 'Course Completed' : 'Course Running';
+            ledgerStatus.className = student.completed === true ? 'completed' : 'current';
 
             // Calculate totals
-            const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
-            document.getElementById('totalPaid').textContent = `₹${totalPaid.toFixed(2)}`;
+            const totalPaid = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+            const courseFee = Number(student.totalCourseFee || 0);
+            const recordedPaid = Number(student.paidAmount ?? totalPaid);
+            const balanceDue = Math.max(0, Number(student.remainingAmount ?? (courseFee - recordedPaid)));
+            document.getElementById('ledgerCourseFee').textContent = `₹${courseFee.toFixed(2)}`;
+            document.getElementById('totalPaid').textContent = `₹${recordedPaid.toFixed(2)}`;
+            document.getElementById('ledgerBalanceDue').textContent = `₹${balanceDue.toFixed(2)}`;
             document.getElementById('totalPayments').textContent = payments.length;
+            const paidPercent = courseFee > 0 ? Math.min(100, Math.round((recordedPaid / courseFee) * 100)) : 0;
+            document.getElementById('ledgerProgressText').textContent = `${paidPercent}%`;
+            document.getElementById('ledgerProgressBar').style.width = `${paidPercent}%`;
 
             // Populate ledger table
             const tbody = document.querySelector('#studentLedgerTable tbody');
@@ -3036,20 +3158,16 @@ function displayStudentLedger(studentId, payments) {
 
                     row.innerHTML = `
                         <td>${paymentDate}</td>
-                        <td>${payment.receiptNumber}</td>
-                        <td>${payment.description}</td>
-                        <td>${payment.paymentMethod}</td>
+                        <td>${payment.receiptNumber || '—'}</td>
+                        <td>${payment.description || 'Payment received'}</td>
+                        <td>${payment.paymentMethod || '—'}</td>
                         <td>₹${payment.amount.toFixed(2)}</td>
-                        <td><span class="status-badge ${payment.status.toLowerCase()}">${payment.status}</span></td>
+                        <td><span class="status-badge ${(payment.status || 'paid').toLowerCase()}">${payment.status || 'PAID'}</span></td>
                         <td><span class="receipt-type ${payment.isManualReceipt ? 'manual' : 'auto'}">${receiptType}</span></td>
                     `;
                     tbody.appendChild(row);
                 });
             }
-        })
-        .catch(error => {
-            console.error('Error loading student details:', error);
-        });
 }
 
 // Initialize ledger modal close functionality

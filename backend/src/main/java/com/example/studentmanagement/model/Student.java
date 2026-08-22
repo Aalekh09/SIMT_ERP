@@ -57,6 +57,8 @@ public class Student {
 
     // Status to track if student has completed the course
     private Boolean completed;
+    private LocalDate completionDate;
+    private Boolean completionManuallySet;
 
     // Direct teacher assignment (student stays unassigned until explicitly assigned)
     @ManyToOne(fetch = FetchType.LAZY)
@@ -240,6 +242,11 @@ public class Student {
     public void setCompleted(Boolean completed) {
         this.completed = completed;
     }
+
+    public LocalDate getCompletionDate() { return completionDate; }
+    public void setCompletionDate(LocalDate completionDate) { this.completionDate = completionDate; }
+    public Boolean getCompletionManuallySet() { return completionManuallySet; }
+    public void setCompletionManuallySet(Boolean completionManuallySet) { this.completionManuallySet = completionManuallySet; }
 
     public Teacher getTeacher() {
         return teacher;

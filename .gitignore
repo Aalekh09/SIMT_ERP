@@ -1,0 +1,19 @@
+# Local secrets
+backend/.env.local
+
+# Java/Maven build output
+backend/target/
+
+# Local fallback database
+backend/data/
+
+# Runtime logs
+backend/*.log
+
+# IDE and OS files
+.idea/
+.vscode/
+backend/.idea/
+backend/.vscode/
+.DS_Store
+Thumbs.db

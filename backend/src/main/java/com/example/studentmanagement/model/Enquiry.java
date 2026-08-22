@@ -43,6 +43,9 @@ public class Enquiry {
     @Column(name = "taken_by")
     private String takenBy;
 
+    @Column(name = "expected_follow_up_date")
+    private LocalDate expectedFollowUpDate;
+
     // Getters and Setters
     public Long getId() {
         return id;
@@ -123,4 +126,7 @@ public class Enquiry {
     public void setTakenBy(String takenBy) {
         this.takenBy = takenBy;
     }
-} 
+
+    public LocalDate getExpectedFollowUpDate() { return expectedFollowUpDate; }
+    public void setExpectedFollowUpDate(LocalDate expectedFollowUpDate) { this.expectedFollowUpDate = expectedFollowUpDate; }
+}

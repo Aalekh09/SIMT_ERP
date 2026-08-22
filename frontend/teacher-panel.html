@@ -625,6 +625,10 @@
                             <span class="total-students">${teacher.totalStudents}</span>
                             Total Students
                         </div>
+                        <div class="teacher-fee-stats">
+                            <div><span>Collected</span><strong>₹${money(teacher.totalPaid)}</strong></div>
+                            <div class="pending"><span>Pending Fees</span><strong>₹${money(teacher.totalPending)}</strong></div>
+                        </div>
                         <div style="display:flex; gap:8px; align-items:center;">
                             <button class="btn-secondary" style="padding:8px 12px;" onclick="confirmDeleteTeacher(${teacherId}, '${(teacher.teacherName || teacher.name || '').replace(/'/g, "\\'")}')">
                                 <i class="fas fa-trash"></i> Delete
@@ -648,6 +652,7 @@
                                                     <div><i class="fas fa-phone"></i> ${student.phoneNumber || ''}</div>
                                                     <div><i class="fas fa-clock"></i> ${formatTime(student.timingStartTime)} - ${formatTime(student.timingEndTime)}</div>
                                                     ${student.admissionDate ? `<div><i class="fas fa-calendar"></i> Admission: ${new Date(student.admissionDate).toLocaleDateString()}</div>` : ``}
+                                                    <div class="student-fee-line"><span>Fee ₹${money(student.totalCourseFee)}</span><span class="paid">Paid ₹${money(student.paidAmount)}</span><strong class="${Number(student.remainingAmount || 0) > 0 ? 'due' : 'clear'}">Due ₹${money(student.remainingAmount)}</strong></div>
                                                 </div>
                                             </div>
                                         `).join('')}
@@ -672,6 +677,10 @@
             } catch (e) {
                 return timeString;
             }
+        }
+
+        function money(value) {
+            return Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
         
         // Modal Functions

@@ -302,8 +302,13 @@
                         <div class="report-header">
                             <h3><i class="fas fa-users"></i> All Students Details</h3>
                             <div class="report-actions">
+                                <input type="search" id="allStudentsSearch" placeholder="Name, father, ID, phone or course" style="min-width:240px;">
+                                <select id="allStudentsStatusPicker"><option value="all">All Students</option><option value="current">Current Students</option><option value="completed">Completed Students</option></select>
                                 <select id="allStudentsMonthPicker" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; margin-right: 10px;">
                                     <option value="">All Months</option>
+                                </select>
+                                <select id="allStudentsYearPicker" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; margin-right: 10px;">
+                                    <option value="">All Years</option>
                                 </select>
                                 <select id="allStudentsTimingPicker" style="padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; background: white; margin-right: 10px;"><option value="">All Batch Timings</option></select>
                                 <button class="action-btn" id="loadAllStudentsBtn">
@@ -315,6 +320,7 @@
                             </div>
                         </div>
                         <div class="report-body" id="all-students-container">
+                            <div class="report-status-summary"><span>Current: <strong id="reportCurrentCount">0</strong></span><span>Completed: <strong id="reportCompletedCount">0</strong></span><span>Overall: <strong id="reportOverallCount">0</strong></span></div>
                             <div id="allStudentsCount" class="report-stat"></div>
                             <div class="table-container" style="max-height: 500px; overflow-y: auto; overflow-x: auto; border: 1px solid #ddd; border-radius: 8px;">
                                 <table class="report-table" id="allStudentsTable" style="width: 100%; border-collapse: collapse;">
@@ -336,6 +342,7 @@
                                             <th style="color: #000000 !important; background: white !important; position: sticky; top: 0;">Remaining Amount</th>
                                             <th style="color: #000000 !important; background: white !important; position: sticky; top: 0;">Admission Date</th>
                                             <th style="color: #000000 !important; background: white !important; position: sticky; top: 0;">Timing</th>
+                                            <th style="color: #000000 !important; background: white !important; position: sticky; top: 0;">Completion Date</th>
                                         </tr>
                                     </thead>
                                     <tbody></tbody>
@@ -354,7 +361,8 @@
     <script src="../js/monthlyAdmissionReports.js"></script>
     <script src="../js/pages/reports.js"></script>
     <script>
-        const API_BASE = window.API_BASE || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:4455' : window.location.origin);
+        // API_BASE is declared by reports.js; do not redeclare it here because
+        // that prevents this entire filter/completion script from executing.
         
         // === All Students Details Feature ===
         let allStudentsOriginalData = [];
@@ -376,12 +384,14 @@
                 }
                 
                 // Update local data
-                const student = allStudentsData.find(s => s.id === studentId);
-                if (student) {
-                    student.completed = completed;
-                }
+                const updated = await response.json();
+                [allStudentsData, allStudentsOriginalData].forEach(list => {
+                    const student = list.find(s => s.id === studentId);
+                    if (student) Object.assign(student, updated);
+                });
                 
                 showNotification(`Student marked as ${completed ? 'complete' : 'incomplete'}`, 'success');
+                loadAllStudentsInline();
                 
             } catch (err) {
                 console.error('Error updating student status:', err);
@@ -395,8 +405,11 @@
             const tableBody = document.querySelector('#allStudentsTable tbody');
             const monthPicker = document.getElementById('allStudentsMonthPicker');
             const selectedMonth = monthPicker ? monthPicker.value : '';
+            const selectedYear = document.getElementById('allStudentsYearPicker')?.value || '';
             const timingPicker = document.getElementById('allStudentsTimingPicker');
             const selectedTiming = timingPicker ? timingPicker.value : '';
+            const selectedStatus = document.getElementById('allStudentsStatusPicker')?.value || 'all';
+            const searchTerm = document.getElementById('allStudentsSearch')?.value.trim().toLowerCase() || '';
             
             if (countDiv) {
                 countDiv.textContent = 'Loading students...';
@@ -413,22 +426,28 @@
                         students = await window.enrichStudentsWithBatchTimings(students);
                     }
                     allStudentsOriginalData = students;
+                    document.getElementById('reportCurrentCount').textContent = students.filter(s => s.completed !== true).length;
+                    document.getElementById('reportCompletedCount').textContent = students.filter(s => s.completed === true).length;
+                    document.getElementById('reportOverallCount').textContent = students.length;
                     if (timingPicker) {
                         const normalize = window.normalizeReportTime || (value => value ? String(value).slice(0, 5) : '');
                         const timings = [...new Set(students.filter(s => s.timingStartTime && s.timingEndTime).map(s => `${normalize(s.timingStartTime)}|${normalize(s.timingEndTime)}`))].sort();
-                        timingPicker.innerHTML = '<option value="">All Batch Timings</option>' + timings.map(value => `<option value="${value}">${value.replace('|', ' - ')}</option>`).join('');
+                        timingPicker.innerHTML = '<option value="">All Batch Timings</option>' + (timings.length ? timings.map(value => `<option value="${value}">${value.replace('|', ' - ')}</option>`).join('') : '<option value="" disabled>No timings assigned</option>');
                         timingPicker.value = selectedTiming;
                     }
                     
                     // Filter by month if selected (show students present during that month)
-                    if (selectedMonth) {
-                        const [year, month] = selectedMonth.split('-');
-                        const selectedYear = parseInt(year);
-                        const selectedMonthNum = parseInt(month);
+                    if (selectedMonth || selectedYear) {
+                        const filterYear = selectedYear ? parseInt(selectedYear) : null;
+                        const selectedMonthNum = selectedMonth ? parseInt(selectedMonth) : null;
                         
                         // Calculate month start and end dates
-                        const monthStart = new Date(selectedYear, selectedMonthNum - 1, 1);
-                        const monthEnd = new Date(selectedYear, selectedMonthNum, 0); // Last day of month
+                        const monthStart = selectedMonthNum
+                            ? new Date(filterYear || new Date().getFullYear(), selectedMonthNum - 1, 1)
+                            : new Date(filterYear, 0, 1);
+                        const monthEnd = selectedMonthNum
+                            ? new Date(filterYear || new Date().getFullYear(), selectedMonthNum, 0)
+                            : new Date(filterYear, 11, 31, 23, 59, 59);
                         
                         allStudentsData = students.filter(student => {
                             if (!student.admissionDate) return false;
@@ -466,23 +485,34 @@
                         const normalize = window.normalizeReportTime || (value => value ? String(value).slice(0, 5) : '');
                         allStudentsData = allStudentsData.filter(student => normalize(student.timingStartTime) === start && normalize(student.timingEndTime) === end);
                     }
+                    if (selectedStatus === 'current') allStudentsData = allStudentsData.filter(student => student.completed !== true);
+                    if (selectedStatus === 'completed') allStudentsData = allStudentsData.filter(student => student.completed === true);
+                    if (searchTerm) allStudentsData = allStudentsData.filter(student => [student.name, student.fatherName, student.studentCode, student.id, student.phoneNumber, student.courses].join(' ').toLowerCase().includes(searchTerm));
+
+                    const filteredCurrent = allStudentsData.filter(student => student.completed !== true).length;
+                    const filteredCompleted = allStudentsData.filter(student => student.completed === true).length;
+                    document.getElementById('reportCurrentCount').textContent = filteredCurrent;
+                    document.getElementById('reportCompletedCount').textContent = filteredCompleted;
+                    document.getElementById('reportOverallCount').textContent = allStudentsData.length;
                     
                     allStudentsCurrentPage = 1;
                     
                     if (allStudentsData.length === 0) {
                         if (countDiv) countDiv.textContent = selectedMonth ? 'Total Students: 0 (filtered)' : 'Total Students: 0';
-                        if (tableBody) tableBody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:20px;">No students found</td></tr>';
+                        if (tableBody) tableBody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;">No students found</td></tr>';
                         return;
                     }
                     
-                    if (countDiv) countDiv.textContent = (selectedMonth || selectedTiming) ? `Total Students: ${allStudentsData.length} (filtered)` : `Total Students: ${allStudentsData.length}`;
+                    if (countDiv) countDiv.textContent = (selectedMonth || selectedYear || selectedTiming || selectedStatus !== 'all')
+                        ? `Current: ${filteredCurrent} • Completed: ${filteredCompleted} • Total: ${allStudentsData.length}`
+                        : `Total Students: ${allStudentsData.length}`;
                     renderAllStudentsPage();
                     addAllStudentsPaginationControls();
                 })
                 .catch(err => {
                     console.error('Error:', err);
                     if (countDiv) countDiv.textContent = 'Error: ' + err.message;
-                    if (tableBody) tableBody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:20px;color:red;">Error: ' + err.message + '</td></tr>';
+                    if (tableBody) tableBody.innerHTML = '<tr><td colspan="17" style="text-align:center;padding:20px;color:red;">Error: ' + err.message + '</td></tr>';
                 });
         }
         
@@ -528,6 +558,7 @@
                         <td>${remainingAmount}</td>
                         <td>${admissionDate}</td>
                         <td>${timing}</td>
+                        <td>${student.completionDate ? new Date(student.completionDate + 'T00:00:00').toLocaleDateString('en-IN') : '—'}</td>
                     </tr>
                 `;
             }).join('');
@@ -684,6 +715,12 @@
         
         // Override button click
         document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('allStudentsStatusPicker')?.addEventListener('change', loadAllStudentsInline);
+            let studentSearchTimer;
+            document.getElementById('allStudentsSearch')?.addEventListener('input', () => {
+                clearTimeout(studentSearchTimer);
+                studentSearchTimer = setTimeout(loadAllStudentsInline, 250);
+            });
             const refreshBtn = document.getElementById('loadAllStudentsBtn');
             if (refreshBtn) {
                 refreshBtn.onclick = loadAllStudentsInline;
@@ -702,24 +739,25 @@
                     'July', 'August', 'September', 'October', 'November', 'December'
                 ];
                 const currentYear = new Date().getFullYear();
-                
-                // Add current year months
+
+                // Month and year are separate filters so historical intake is clear.
                 months.forEach((month, index) => {
                     const option = document.createElement('option');
-                    option.value = `${currentYear}-${index + 1}`;
-                    option.textContent = `${month} ${currentYear}`;
+                    option.value = String(index + 1).padStart(2, '0');
+                    option.textContent = month;
                     monthPicker.appendChild(option);
                 });
-                
-                // Add previous year months
-                months.forEach((month, index) => {
+
+                const yearPicker = document.getElementById('allStudentsYearPicker');
+                for (let year = currentYear; year >= currentYear - 10; year--) {
                     const option = document.createElement('option');
-                    option.value = `${currentYear - 1}-${index + 1}`;
-                    option.textContent = `${month} ${currentYear - 1}`;
-                    monthPicker.appendChild(option);
-                });
+                    option.value = String(year);
+                    option.textContent = year;
+                    yearPicker?.appendChild(option);
+                }
                 
                 monthPicker.addEventListener('change', loadAllStudentsInline);
+                yearPicker?.addEventListener('change', loadAllStudentsInline);
                 const timingPicker = document.getElementById('allStudentsTimingPicker');
                 if (timingPicker) timingPicker.addEventListener('change', loadAllStudentsInline);
             }

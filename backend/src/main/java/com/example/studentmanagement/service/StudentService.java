@@ -45,8 +45,10 @@ public class StudentService {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Transactional
     public List<Student> getAllStudents() {
         List<Student> students = studentRepository.findAll();
+        applyAutomaticCompletion(students);
         // Timing belongs to the assigned batch. Expose it on each student so
         // report tables and filters can use one consistent API response.
         Map<Long, Batch> batchByStudentId = new java.util.HashMap<>();
@@ -210,6 +212,51 @@ public class StudentService {
         // saveStudent recalculates the remaining amount from the preserved paid amount.
         student.setAdmissionDate(studentDetails.getAdmissionDate());
         return saveStudent(student);
+    }
+
+    @Transactional
+    public Student updateCompletionStatus(Long id, boolean completed) {
+        Student student = getStudentById(id);
+        student.setCompleted(completed);
+        student.setCompletionDate(completed ? java.time.LocalDate.now() : null);
+        // A manual untick is an intentional override of automatic duration completion.
+        student.setCompletionManuallySet(true);
+        return studentRepository.save(student);
+    }
+
+    private boolean courseDurationExceeded(Student student, java.time.LocalDate today) {
+        if (student.getAdmissionDate() == null || student.getCourseDuration() == null) return false;
+        String duration = student.getCourseDuration().trim().toLowerCase();
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d+)\\s*(day|week|month|year)").matcher(duration);
+        if (!matcher.find()) return false;
+        long amount = Long.parseLong(matcher.group(1));
+        java.time.LocalDate expectedEnd = switch (matcher.group(2)) {
+            case "day" -> student.getAdmissionDate().plusDays(amount);
+            case "week" -> student.getAdmissionDate().plusWeeks(amount);
+            case "year" -> student.getAdmissionDate().plusYears(amount);
+            default -> student.getAdmissionDate().plusMonths(amount);
+        };
+        return !today.isBefore(expectedEnd);
+    }
+
+    private void applyAutomaticCompletion(List<Student> students) {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        List<Student> newlyCompleted = students.stream()
+            .filter(student -> !Boolean.TRUE.equals(student.getCompletionManuallySet()))
+            .filter(student -> !Boolean.TRUE.equals(student.getCompleted()))
+            .filter(student -> courseDurationExceeded(student, today))
+            .peek(student -> {
+                student.setCompleted(true);
+                student.setCompletionDate(today);
+            })
+            .toList();
+
+        // Flush all automatic status changes as one transactional batch. Saving
+        // each student separately made the students/dashboard APIs time out on
+        // a remote PostgreSQL database when many old records were imported.
+        if (!newlyCompleted.isEmpty()) {
+            studentRepository.saveAll(newlyCompleted);
+        }
     }
 
     public Student updateStudentPhoto(Long id, String filename) {

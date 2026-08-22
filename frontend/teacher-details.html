@@ -226,6 +226,8 @@
                         <div class="stats">
                             <span class="big">${t.totalStudents ?? allStudents.length}</span>
                             <div>Total Students</div>
+                            <div style="margin-top:8px">Collected: ₹${money(t.totalPaid)}</div>
+                            <div style="color:#fef3c7">Pending: ₹${money(t.totalPending)}</div>
                         </div>
                     </div>
                 </div>
@@ -252,6 +254,9 @@
                                         <th>Course</th>
                                         <th>Timing</th>
                                         <th>Admission</th>
+                                        <th>Total Fee</th>
+                                        <th>Paid</th>
+                                        <th>Pending</th>
                                         <th>Shift To</th>
                                         <th>Action</th>
                                     </tr>
@@ -267,6 +272,9 @@
                                             <td>${s.courses || ''}</td>
                                             <td>${formatTime(s.timingStartTime)} - ${formatTime(s.timingEndTime)}</td>
                                             <td>${safeDate(s.admissionDate)}</td>
+                                            <td>₹${money(s.totalCourseFee)}</td>
+                                            <td style="color:#047857">₹${money(s.paidAmount)}</td>
+                                            <td style="color:${Number(s.remainingAmount || 0) > 0 ? '#b45309' : '#047857'};font-weight:700">₹${money(s.remainingAmount)}</td>
                                             <td>
                                                 <select data-shift-select="${s.id}" class="shift-select">
                                                     <option value="">Select teacher...</option>
@@ -291,6 +299,10 @@
 
             // Populate shift dropdowns
             populateShiftTeacherOptions(t.teacherId || t.id);
+        }
+
+        function money(value) {
+            return Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
         function exportTeacherCsv() {

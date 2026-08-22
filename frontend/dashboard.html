@@ -106,6 +106,14 @@
             </div>
             <!-- KPI Cards -->
             <div class="kpi-grid">
+                <div class="kpi-card clickable-kpi" onclick="location.href='index.html?status=current'">
+                    <div class="kpi-icon"><i class="fas fa-user-check"></i></div>
+                    <div class="kpi-content"><div class="kpi-value" id="currentStudents">--</div><div class="kpi-label">Current Students</div></div>
+                </div>
+                <div class="kpi-card clickable-kpi" onclick="location.href='index.html?status=completed'">
+                    <div class="kpi-icon"><i class="fas fa-user-graduate"></i></div>
+                    <div class="kpi-content"><div class="kpi-value" id="completedStudents">--</div><div class="kpi-label">Completed Students</div></div>
+                </div>
                 <div class="kpi-card" id="totalStudentsCard">
                     <div class="kpi-icon">
                         <i class="fas fa-graduation-cap"></i>
@@ -169,6 +177,11 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div class="followup-card">
+                <div class="chart-header"><div><h3><i class="fas fa-phone-volume"></i> Today's Enquiry Follow-ups</h3><p>Expected visits and calls requiring attention</p></div><a href="enquiry.html#enquiry-list-panel" class="action-btn">View all enquiries</a></div>
+                <div id="todayFollowups" class="followup-list"><div class="activity-loading"><i class="fas fa-spinner fa-spin"></i> Loading follow-ups...</div></div>
             </div>
 
             <!-- Charts Section -->

@@ -123,7 +123,8 @@ async function initializeDashboard() {
         await Promise.all([
             loadKPIData(),
             loadChartData(),
-            loadRecentActivity()
+            loadRecentActivity(),
+            loadOperationalSummary()
         ]);
         
         updateLastUpdatedTime();
@@ -674,4 +675,29 @@ function showActivityError() {
             </div>
         `;
     }
+}
+
+async function loadOperationalSummary() {
+    const [studentResponse, enquiryResponse] = await Promise.all([
+        fetch(`${API_BASE}/api/students`),
+        fetch(`${API_BASE}/api/enquiries`)
+    ]);
+    if (!studentResponse.ok || !enquiryResponse.ok) throw new Error('Unable to load operational summary');
+    const students = await studentResponse.json();
+    const enquiries = await enquiryResponse.json();
+    document.getElementById('currentStudents').textContent = students.filter(s => s.completed !== true).length;
+    document.getElementById('completedStudents').textContent = students.filter(s => s.completed === true).length;
+    const today = new Date().toISOString().split('T')[0];
+    const due = enquiries.filter(e => !e.convertedToStudent && e.expectedFollowUpDate && e.expectedFollowUpDate <= today)
+        .sort((a, b) => a.expectedFollowUpDate.localeCompare(b.expectedFollowUpDate));
+    const container = document.getElementById('todayFollowups');
+    if (!due.length) {
+        container.innerHTML = '<div class="empty-followups"><i class="fas fa-check-circle"></i><strong>No follow-ups due</strong><span>You are up to date.</span></div>';
+        return;
+    }
+    container.innerHTML = due.map(enquiry => `
+        <div class="followup-item ${enquiry.expectedFollowUpDate < today ? 'overdue' : ''}">
+            <div class="followup-person"><strong>${enquiry.name}</strong><span>Father: ${enquiry.fatherName || 'N/A'} • ${enquiry.course || 'N/A'}</span></div>
+            <div class="followup-contact"><a href="tel:${enquiry.phoneNumber}"><i class="fas fa-phone"></i> ${enquiry.phoneNumber}</a><span>${enquiry.expectedFollowUpDate < today ? 'Overdue: ' : 'Today: '}${new Date(enquiry.expectedFollowUpDate + 'T00:00:00').toLocaleDateString('en-IN')}</span></div>
+        </div>`).join('');
 }

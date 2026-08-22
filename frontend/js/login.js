@@ -6,6 +6,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLoader = document.querySelector('.btn-loader');
     const btnText = loginBtn.querySelector('span');
     const btnIcon = loginBtn.querySelector('i:not(.fa-spinner)');
+    let selectedRole = 'ADMIN';
+
+    document.querySelectorAll('.login-role-card').forEach(card => card.addEventListener('click', () => {
+        selectedRole = card.dataset.loginRole;
+        document.querySelectorAll('.login-role-card').forEach(item => {
+            const active = item === card;
+            item.classList.toggle('active', active);
+            item.setAttribute('aria-selected', String(active));
+        });
+        const student = selectedRole === 'STUDENT';
+        document.getElementById('loginIdLabel').textContent = student ? 'Student ID' : 'Admin Username';
+        document.getElementById('username').placeholder = student ? 'Enter Student ID, e.g. STU0001' : 'Enter admin username';
+        document.getElementById('loginButtonText').textContent = student ? 'Sign in as Student' : 'Sign in as Admin';
+        document.getElementById('username').focus();
+    }));
 
     function notify(message, error = false) {
         notificationMessage.textContent = message;
@@ -35,6 +50,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.message || 'Login failed');
+            if (result.role !== selectedRole) {
+                throw new Error(`This account belongs to the ${result.role === 'STUDENT' ? 'Student' : 'Admin'} portal. Please select the correct login.`);
+            }
             window.SahaAuth.clearAuth();
             // Persist the JWT across refreshes. Its server-signed expiration still
             // limits the session, and logout removes it immediately.

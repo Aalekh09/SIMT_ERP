@@ -73,19 +73,36 @@ public class TeacherController {
                 s.put("admissionDate", student.getAdmissionDate());
                 s.put("timingStartTime", student.getTimingStartTime());
                 s.put("timingEndTime", student.getTimingEndTime());
+                s.put("totalCourseFee", student.getTotalCourseFee());
+                s.put("paidAmount", student.getPaidAmount());
+                s.put("remainingAmount", student.getRemainingAmount());
+                s.put("completed", student.getCompleted());
                 return s;
             }).collect(Collectors.toList());
-            
-            return Map.of(
-                "teacherId", teacher.getId(),
-                "teacherName", teacher.getName(),
-                "subject", teacher.getSubject(),
-                "email", teacher.getEmail(),
-                "phone", teacher.getPhone(),
-                "status", teacher.getStatus(),
-                "students", studentDetails,
-                "totalStudents", studentDetails.size()
-            );
+
+            java.math.BigDecimal totalFees = assignedStudents.stream()
+                    .map(Student::getTotalCourseFee).filter(java.util.Objects::nonNull)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            java.math.BigDecimal totalPaid = assignedStudents.stream()
+                    .map(Student::getPaidAmount).filter(java.util.Objects::nonNull)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            java.math.BigDecimal totalPending = assignedStudents.stream()
+                    .map(Student::getRemainingAmount).filter(java.util.Objects::nonNull)
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+            Map<String, Object> result = new java.util.LinkedHashMap<>();
+            result.put("teacherId", teacher.getId());
+            result.put("teacherName", teacher.getName());
+            result.put("subject", teacher.getSubject());
+            result.put("email", teacher.getEmail());
+            result.put("phone", teacher.getPhone());
+            result.put("status", teacher.getStatus());
+            result.put("students", studentDetails);
+            result.put("totalStudents", studentDetails.size());
+            result.put("totalFees", totalFees);
+            result.put("totalPaid", totalPaid);
+            result.put("totalPending", totalPending);
+            return result;
         }).collect(Collectors.toList());
         
         return ResponseEntity.ok(teachersWithStudents);
@@ -110,4 +127,4 @@ public class TeacherController {
     public ResponseEntity<Student> unassignStudentFromTeacher(@PathVariable Long studentId) {
         return ResponseEntity.ok(studentService.unassignStudentFromTeacher(studentId));
     }
-} 
+}

@@ -160,9 +160,7 @@ public class StudentController {
         
         Boolean completed = requestBody.get("completed");
         if (completed != null) {
-            student.setCompleted(completed);
-            Student updatedStudent = studentService.updateStudent(id, student);
-            return ResponseEntity.ok(updatedStudent);
+            return ResponseEntity.ok(studentService.updateCompletionStatus(id, completed));
         }
         
         return ResponseEntity.badRequest().build();

@@ -177,6 +177,10 @@
                                     <label for="takenBy">Taken By *</label>
                                     <input type="text" id="takenBy" name="takenBy" required placeholder="Enter your name">
                                 </div>
+                                <div class="form-group">
+                                    <label for="expectedFollowUpDate">Expected Visit / Follow-up Date *</label>
+                                    <input type="date" id="expectedFollowUpDate" name="expectedFollowUpDate" required>
+                                </div>
                                 <div class="form-group full-width">
                                     <label for="remarks">Remarks</label>
                                     <textarea id="remarks" name="remarks" rows="3" placeholder="Additional notes or comments"></textarea>
@@ -215,6 +219,10 @@
                                 <button id="clearMonthFilter" title="Clear month filter">
                                     <i class="fas fa-times"></i>
                                 </button>
+                            </div>
+                            <div class="date-filter">
+                                <label for="followUpFilter">Follow-up:</label>
+                                <select id="followUpFilter"><option value="all">All Dates</option><option value="today">Today</option><option value="overdue">Overdue</option><option value="upcoming">Upcoming</option></select>
                             </div>
                             <div class="search-container">
                                 <div class="search-box">
@@ -269,6 +277,7 @@
                                         <th>Name</th>
                                         <th>Father's Name</th>
                                         <th>Date of Enquiry</th>
+                                        <th>Expected Follow-up</th>
                                         <th>Taken By</th>
                                         <th>Phone Number</th>
                                         <th>Course</th>

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +22,13 @@ public class EnquiryService {
     @Autowired
     private StudentRepository studentRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     public List<Enquiry> getAllEnquiries() {
         return enquiryRepository.findAll();
     }
 
-    @Transactional
     public Enquiry saveEnquiry(Enquiry enquiry) {
         // Validate required fields
         if (enquiry.getName() == null || enquiry.getName().trim().isEmpty()) {
@@ -45,7 +49,50 @@ public class EnquiryService {
             enquiry.setConvertedToStudent(false);
         }
 
-        return enquiryRepository.save(enquiry);
+        try {
+            return enquiryRepository.saveAndFlush(enquiry);
+        } catch (DataIntegrityViolationException exception) {
+            if (!isEnquiryPrimaryKeyCollision(exception)) {
+                throw exception;
+            }
+
+            // Imported databases can contain IDs ahead of PostgreSQL's identity
+            // sequence. Repair only that sequence and retry this new record once.
+            synchronizeEnquiryIdSequence();
+            enquiry.setId(null);
+            return enquiryRepository.saveAndFlush(enquiry);
+        }
+    }
+
+    private void synchronizeEnquiryIdSequence() {
+        try {
+            String databaseName;
+            try (java.sql.Connection connection = java.util.Objects.requireNonNull(
+                    jdbcTemplate.getDataSource()).getConnection()) {
+                databaseName = connection.getMetaData().getDatabaseProductName();
+            }
+            if (!"PostgreSQL".equalsIgnoreCase(databaseName)) return;
+
+            jdbcTemplate.queryForObject(
+                    "SELECT setval(pg_get_serial_sequence('enquiries', 'id'), "
+                            + "COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM enquiries",
+                    Long.class);
+        } catch (Exception exception) {
+            throw new IllegalStateException("Unable to synchronize the enquiry ID sequence", exception);
+        }
+    }
+
+    private boolean isEnquiryPrimaryKeyCollision(Throwable exception) {
+        Throwable cause = exception;
+        while (cause != null) {
+            String message = cause.getMessage();
+            if (message != null && message.contains("enquiries_pkey")
+                    && message.toLowerCase().contains("duplicate key")) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     public Optional<Enquiry> getEnquiryById(Long id) {

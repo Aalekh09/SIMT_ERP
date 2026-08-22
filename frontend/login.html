@@ -57,17 +57,30 @@
                     <div class="admin-badge">
                         <i class="fas fa-user-shield"></i>
                     </div>
-                    <h2>ERP Login</h2>
-                    <p>Administrators and students sign in securely</p>
+                    <h2>Welcome to Saha ERP</h2>
+                    <p>Choose your portal to continue securely</p>
+                </div>
+
+                <div class="login-role-selector" role="tablist" aria-label="Select login portal">
+                    <button type="button" class="login-role-card active" data-login-role="ADMIN" aria-selected="true">
+                        <span class="role-icon"><i class="fas fa-user-shield"></i></span>
+                        <span><strong>Admin Login</strong><small>Management & accounts</small></span>
+                        <i class="fas fa-check-circle role-check"></i>
+                    </button>
+                    <button type="button" class="login-role-card" data-login-role="STUDENT" aria-selected="false">
+                        <span class="role-icon"><i class="fas fa-user-graduate"></i></span>
+                        <span><strong>Student Login</strong><small>Profile, fees & certificates</small></span>
+                        <i class="fas fa-check-circle role-check"></i>
+                    </button>
                 </div>
 
                 <form id="loginForm" class="professional-login-form">
                     <div class="form-group">
                         <label for="username">
                             <i class="fas fa-user"></i>
-                            Username / Student ID
+                            <span id="loginIdLabel">Admin Username</span>
                         </label>
-                        <input type="text" id="username" required placeholder="Admin username or STU0001" autocomplete="username" />
+                        <input type="text" id="username" required placeholder="Enter admin username" autocomplete="username" />
                     </div>
                     
                     <div class="form-group">
@@ -88,7 +101,7 @@
 
                     <button type="submit" id="loginBtn" class="professional-login-btn">
                         <i class="fas fa-sign-in-alt"></i>
-                        <span>Sign In</span>
+                        <span id="loginButtonText">Sign in as Admin</span>
                         <div class="btn-loader" style="display: none;">
                             <i class="fas fa-spinner fa-spin"></i>
                         </div>

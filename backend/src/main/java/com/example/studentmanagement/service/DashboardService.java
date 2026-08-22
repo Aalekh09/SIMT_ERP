@@ -145,7 +145,13 @@ public class DashboardService {
     }
 
     public Map<String, Object> getRevenueOverview(String period) {
-        List<Payment> payments = paymentRepository.findAll();
+        LocalDate today = LocalDate.now();
+        LocalDate firstRelevantDate = switch (period) {
+            case "daily" -> today.minusDays(6);
+            case "weekly" -> today.minusWeeks(7).minusDays(6);
+            default -> today.minusMonths(5).withDayOfMonth(1);
+        };
+        List<Object[]> paymentRows = paymentRepository.findRevenueRowsSince(firstRelevantDate.atStartOfDay());
         List<String> labels = new ArrayList<>();
         List<Double> data = new ArrayList<>();
 
@@ -155,11 +161,11 @@ public class DashboardService {
                 LocalDate date = LocalDate.now().minusMonths(i);
                 labels.add(date.format(DateTimeFormatter.ofPattern("MMM")));
 
-                Double monthlyTotal = payments.stream()
-                        .filter(p -> p.getPaymentDate() != null &&
-                                p.getPaymentDate().toLocalDate().getMonth() == date.getMonth() &&
-                                p.getPaymentDate().toLocalDate().getYear() == date.getYear())
-                        .map(Payment::getAmount)
+                Double monthlyTotal = paymentRows.stream()
+                        .filter(row -> row[0] != null &&
+                                ((LocalDateTime) row[0]).toLocalDate().getMonth() == date.getMonth() &&
+                                ((LocalDateTime) row[0]).toLocalDate().getYear() == date.getYear())
+                        .map(row -> (Double) row[1])
                         .filter(Objects::nonNull)
                         .reduce(0.0, Double::sum);
                 data.add(monthlyTotal);
@@ -171,11 +177,11 @@ public class DashboardService {
                 LocalDate startDate = endDate.minusDays(6);
                 labels.add("Week " + (8 - i));
 
-                Double weeklyTotal = payments.stream()
-                        .filter(p -> p.getPaymentDate() != null &&
-                                !p.getPaymentDate().toLocalDate().isBefore(startDate) &&
-                                !p.getPaymentDate().toLocalDate().isAfter(endDate))
-                        .map(Payment::getAmount)
+                Double weeklyTotal = paymentRows.stream()
+                        .filter(row -> row[0] != null &&
+                                !((LocalDateTime) row[0]).toLocalDate().isBefore(startDate) &&
+                                !((LocalDateTime) row[0]).toLocalDate().isAfter(endDate))
+                        .map(row -> (Double) row[1])
                         .filter(Objects::nonNull)
                         .reduce(0.0, Double::sum);
                 data.add(weeklyTotal);
@@ -186,10 +192,10 @@ public class DashboardService {
                 LocalDate date = LocalDate.now().minusDays(i);
                 labels.add(date.format(DateTimeFormatter.ofPattern("EEE")));
 
-                Double dailyTotal = payments.stream()
-                        .filter(p -> p.getPaymentDate() != null &&
-                                p.getPaymentDate().toLocalDate().equals(date))
-                        .map(Payment::getAmount)
+                Double dailyTotal = paymentRows.stream()
+                        .filter(row -> row[0] != null &&
+                                ((LocalDateTime) row[0]).toLocalDate().equals(date))
+                        .map(row -> (Double) row[1])
                         .filter(Objects::nonNull)
                         .reduce(0.0, Double::sum);
                 data.add(dailyTotal);

@@ -153,12 +153,13 @@
                         <div class="search-container">
                             <div class="search-box">
                                 <i class="fas fa-search"></i>
-                                <input type="text" id="searchInput" placeholder="Search by name, ID, course, phone...">
+                                <input type="text" id="searchInput" placeholder="Search student, father, ID, course or phone...">
                             </div>
                             <div class="search-filters" style="display: none;">
                                 <select id="searchFilter">
                                     <option value="all">All Fields</option>
                                     <option value="name">Name</option>
+                                    <option value="father">Father's Name</option>
                                     <option value="id">Student ID</option>
                                     <option value="course">Course</option>
                                     <option value="phone">Phone</option>
@@ -173,6 +174,15 @@
                 </div>
 
                 <div class="panel-content">
+                    <div class="erp-filterbar" aria-label="Student filters">
+                        <div class="status-tabs" id="studentStatusTabs">
+                            <button type="button" class="status-tab active" data-status="current">Current <span id="currentStudentsCount">0</span></button>
+                            <button type="button" class="status-tab" data-status="completed">Completed <span id="completedStudentsCount">0</span></button>
+                            <button type="button" class="status-tab" data-status="all">All <span id="overallStudentsCount">0</span></button>
+                        </div>
+                        <select id="studentCourseFilter"><option value="">All Courses</option></select>
+                        <select id="studentFeeFilter"><option value="">All Fee Status</option><option value="paid">Fully Paid</option><option value="pending">Fees Pending</option><option value="unpaid">No Payment</option></select>
+                    </div>
                     <div class="list-stats">
                         <div class="stat-card">
                             <div class="stat-icon">
@@ -465,11 +475,12 @@
                                                 <div class="input-icon">
                                                     <i class="fas fa-search"></i>
                                                 </div>
-                                                <input type="text" id="studentSearchInput" placeholder="Search by name or ID..." class="modern-input">
+                                                <input type="text" id="studentSearchInput" placeholder="Search name, father, ID, phone or course..." class="modern-input">
                                             </div>
+                                            <div id="paymentStudentSuggestions" class="payment-student-suggestions" hidden></div>
                                         </div>
-                                        <div class="select-field">
-                                            <select id="studentSelect" required class="modern-select">
+                                        <div class="select-field" hidden>
+                                            <select id="studentSelect" required class="modern-select" aria-hidden="true">
                                                 <option value="">Choose a student...</option>
                                             </select>
                                         </div>
@@ -481,12 +492,19 @@
                                             <div class="student-info">
                                                 <div class="student-name" id="summaryStudentName">Student Name</div>
                                                 <div class="student-id" id="summaryStudentId">ID: STU0000</div>
+                                                <div class="student-meta" id="summaryStudentMeta"></div>
                                             </div>
                                             <div class="selection-badge">
                                                 <i class="fas fa-check-circle"></i>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div id="paymentBalanceStrip" class="payment-balance-strip" style="display:none;">
+                                    <div><span>Total Fee</span><strong id="paymentTotalFee">₹0.00</strong></div>
+                                    <div><span>Paid</span><strong id="paymentAlreadyPaid">₹0.00</strong></div>
+                                    <div class="balance-due"><span>Amount to be Paid</span><strong id="paymentBalanceDue">₹0.00</strong></div>
                                 </div>
 
                                 <!-- Payment Details Card -->
@@ -506,7 +524,8 @@
                                                         <div class="input-icon">
                                                             <i class="fas fa-rupee-sign"></i>
                                                         </div>
-                                                        <input type="number" id="amount" required min="0" step="0.01" placeholder="0.00" class="modern-input">
+                                                    <input type="number" id="amount" required min="0.01" step="0.01" placeholder="Enter up to balance" class="modern-input">
+                                                    <small id="amountLimitHint" class="field-hint">Select a student to view the payable amount.</small>
                                                     </div>
                                                 </div>
                                                 <div class="form-field">
@@ -730,7 +749,8 @@
                                 <thead>
                                     <tr>
                                         <th>Receipt No</th>
-                                        <th>Student</th>
+                                        <th>Student / Father</th>
+                                        <th>Course</th>
                                         <th>Amount</th>
                                         <th>Method</th>
                                         <th>Date</th>
@@ -892,9 +912,7 @@
                         <p class="modal-subtitle" id="ledgerModalSubtitle">Payment history for student</p>
                     </div>
                 </div>
-                <button class="close-btn" id="closeLedgerModalBtn" type="button" title="Close Ledger Modal" onclick="closeStudentLedgerModal()" aria-label="Close Student Ledger">
-                    <i class="fas fa-times" onclick="closeStudentLedgerModal()"></i>
-                </button>
+                <div class="ledger-header-actions"><button type="button" class="ledger-print-btn" onclick="window.print()"><i class="fas fa-print"></i> Print</button><button class="close-btn" id="closeLedgerModalBtn" type="button" title="Close Ledger Modal" onclick="closeStudentLedgerModal()" aria-label="Close Student Ledger"><i class="fas fa-times"></i></button></div>
             </div>
             <div class="modal-body">
                 <div class="student-info-card">
@@ -906,19 +924,17 @@
                         <p id="ledgerStudentId">ID: </p>
                         <p id="ledgerFatherName" class="father-name">Father: </p>
                         <p id="ledgerCourse" class="course-info">Course: </p>
-                    </div>
-                    <div class="payment-summary">
-                        <div class="summary-item">
-                            <span class="label">Total Paid:</span>
-                            <span class="value" id="totalPaid">₹0</span>
-                        </div>
-                        <div class="summary-item">
-                            <span class="label">Total Payments:</span>
-                            <span class="value" id="totalPayments">0</span>
-                        </div>
+                        <div class="ledger-student-tags"><span id="ledgerAdmissionDate">Joined: —</span><span id="ledgerCourseDuration">Duration: —</span><span id="ledgerStudentStatus">Current</span></div>
                     </div>
                 </div>
                 <div class="ledger-table-container">
+                    <div class="ledger-financial-summary">
+                        <div><span>Course Fee</span><strong id="ledgerCourseFee">₹0.00</strong></div>
+                        <div><span>Total Paid</span><strong id="totalPaid">₹0.00</strong></div>
+                        <div><span>Balance Due</span><strong id="ledgerBalanceDue">₹0.00</strong></div>
+                        <div><span>Transactions</span><strong id="totalPayments">0</strong></div>
+                    </div>
+                    <div class="ledger-progress"><div class="ledger-progress-copy"><span>Fee collection progress</span><strong id="ledgerProgressText">0%</strong></div><div class="ledger-progress-track"><div id="ledgerProgressBar"></div></div></div>
                     <table id="studentLedgerTable">
                         <thead>
                             <tr>
@@ -981,7 +997,7 @@
                                 <div class="institute-header">
                                     <div class="institute-logo">
                                         <div class="logo-hexagon">
-                                            <i class="fas fa-graduation-cap"></i>
+                                            <img src="uploads/institute/logo.png" alt="SIMT logo">
                                         </div>
                                     </div>
                                     <div class="institute-details">
@@ -1019,6 +1035,16 @@
                                                 <div class="detail-group">
                                                     <span class="field-label">COURSE</span>
                                                     <span id="idCardCourse" class="field-value">Course Name</span>
+                                                </div>
+                                            </div>
+                                            <div class="detail-row id-card-two-column">
+                                                <div class="detail-group">
+                                                    <span class="field-label">FATHER'S NAME</span>
+                                                    <span id="idCardFather" class="field-value">Father Name</span>
+                                                </div>
+                                                <div class="detail-group">
+                                                    <span class="field-label">CONTACT</span>
+                                                    <span id="idCardPhone" class="field-value">Phone</span>
                                                 </div>
                                             </div>
                                             <div class="detail-row">
