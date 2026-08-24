@@ -1611,8 +1611,14 @@ function renderPaymentRow(payment, index) {
 
 // Display payments in table
 function displayPayments(payments) {
+    const newestPaymentsFirst = [...payments].sort((a, b) => {
+        const aTime = Date.parse(a.createdAt || a.paymentDate || '') || 0;
+        const bTime = Date.parse(b.createdAt || b.paymentDate || '') || 0;
+        return bTime - aTime || (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+
     // Store all payments globally
-    allPayments = payments;
+    allPayments = newestPaymentsFirst;
 
     // Initialize pagination if not already done
     if (!paymentsPagination) {
@@ -1620,7 +1626,7 @@ function displayPayments(payments) {
     }
 
     // Update pagination with new data
-    paymentsPagination.updateData(payments);
+    paymentsPagination.updateData(newestPaymentsFirst);
 }
 
 // Generate receipt for a payment

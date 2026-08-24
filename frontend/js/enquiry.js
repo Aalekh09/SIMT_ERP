@@ -457,13 +457,19 @@ function renderEnquiryRow(enquiry, index) {
 
 // Display enquiries in table
 function displayEnquiries(enquiries) {
+    const newestEnquiriesFirst = [...enquiries].sort((a, b) => {
+        const aTime = Date.parse(a.createdAt || a.dateOfEnquiry || '') || 0;
+        const bTime = Date.parse(b.createdAt || b.dateOfEnquiry || '') || 0;
+        return bTime - aTime || (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+
     // Initialize pagination if not already done
     if (!enquiriesPagination) {
         initializeEnquiriesPagination();
     }
 
     // Update pagination with new data
-    enquiriesPagination.updateData(enquiries);
+    enquiriesPagination.updateData(newestEnquiriesFirst);
 
     // Add event listeners after pagination renders
     setTimeout(() => {

@@ -484,8 +484,14 @@ function populateCertificatesTable(certificates) {
         certificateCount.style.color = '';
     }
 
+    const newestCertificatesFirst = [...certificates].sort((a, b) => {
+        const aTime = Date.parse(a.createdAt || a.issueDate || '') || 0;
+        const bTime = Date.parse(b.createdAt || b.issueDate || '') || 0;
+        return bTime - aTime || (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+
     // Populate table with certificates without duplicate detection
-    certificates.forEach((certificate, index) => {
+    newestCertificatesFirst.forEach((certificate, index) => {
         const row = document.createElement('tr');
         
         row.innerHTML = `
@@ -1085,4 +1091,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
         console.error('Certificate form not found!');
     }
-}); 
+});
