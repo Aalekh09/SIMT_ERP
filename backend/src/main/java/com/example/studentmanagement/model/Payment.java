@@ -11,7 +11,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "payments", indexes = {
+    @jakarta.persistence.Index(name = "idx_payments_date_id", columnList = "payment_date,id"),
+    @jakarta.persistence.Index(name = "idx_payments_student", columnList = "student_id")
+})
 public class Payment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -119,4 +122,4 @@ public class Payment {
     public void setIsManualReceipt(Boolean isManualReceipt) {
         this.isManualReceipt = isManualReceipt;
     }
-} 
+}

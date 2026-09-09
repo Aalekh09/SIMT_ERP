@@ -27,17 +27,26 @@ public class PaymentController {
     private PaymentService paymentService;
 
     @PostMapping
-    public ResponseEntity<Payment> createPayment(@RequestBody Payment payment) {
+    public ResponseEntity<?> createPayment(@RequestBody Payment payment) {
         try {
             return ResponseEntity.ok(paymentService.createPayment(payment));
         } catch (IllegalArgumentException exception) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(java.util.Map.of("message", exception.getMessage()));
         }
     }
 
-    @GetMapping
+    @GetMapping(params = "!page")
     public ResponseEntity<List<Payment>> getAllPayments() {
         return ResponseEntity.ok(paymentService.getAllPayments());
+    }
+
+    @GetMapping(value = {"", "/page"}, params = "page")
+    public ResponseEntity<org.springframework.data.domain.Page<Payment>> getPaymentPage(
+            @org.springframework.web.bind.annotation.RequestParam(name = "page", defaultValue = "0") int page,
+            @org.springframework.web.bind.annotation.RequestParam(name = "size", defaultValue = "10") int size,
+            @org.springframework.web.bind.annotation.RequestParam(name = "search", defaultValue = "") String search) {
+        return ResponseEntity.ok(paymentService.getPaymentPage(page, size, search));
     }
 
     @GetMapping("/student/{studentId}")

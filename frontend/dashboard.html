@@ -205,19 +205,19 @@
                 <div class="quick-actions-card">
                     <h3>🚀 Quick Actions</h3>
                     <div class="quick-actions-grid">
-                        <button class="quick-action-btn" onclick="navigateToAddStudent()">
+                        <button class="quick-action-btn" onclick="return navigateToAddStudent()">
                             <i class="fas fa-user-plus"></i>
                             <span>Add Student</span>
                         </button>
-                        <button class="quick-action-btn" onclick="navigateToEnquiry()">
+                        <button class="quick-action-btn" onclick="return navigateToEnquiry()">
                             <i class="fas fa-phone-plus"></i>
                             <span>New Enquiry</span>
                         </button>
-                        <button class="quick-action-btn" onclick="openPaymentModal()">
+                        <button class="quick-action-btn" onclick="return openPaymentModal()">
                             <i class="fas fa-money-bill-wave"></i>
                             <span>Record Payment</span>
                         </button>
-                        <button class="quick-action-btn" onclick="navigateToCertificate()">
+                        <button class="quick-action-btn" onclick="return navigateToCertificate()">
                             <i class="fas fa-certificate"></i>
                             <span>Generate Certificate</span>
                         </button>
@@ -289,7 +289,7 @@
                         <p id="enrollmentDetailsMeta" class="modal-subtitle"></p>
                     </div>
                 </div>
-                <button class="close-btn" onclick="closeEnrollmentDetailsModal()" title="Close">
+                <button class="close-btn" onclick="return closeEnrollmentDetailsModal()" title="Close">
                     <i class="fas fa-times"></i>
                 </button>
             </div>

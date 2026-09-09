@@ -107,8 +107,26 @@ public class PaymentService {
         return null;
     }
 
+    @Transactional
     public void deletePayment(Long id) {
-        paymentRepository.deleteById(id);
+        Payment payment = paymentRepository.findById(id).orElseThrow(() ->
+            new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Payment not found"));
+        var student = payment.getStudent();
+        if (student != null) {
+            BigDecimal paid = student.getPaidAmount() == null ? BigDecimal.ZERO : student.getPaidAmount();
+            BigDecimal total = student.getTotalCourseFee() == null ? BigDecimal.ZERO : student.getTotalCourseFee();
+            BigDecimal amount = payment.getAmount() == null ? BigDecimal.ZERO : BigDecimal.valueOf(payment.getAmount());
+            student.setPaidAmount(paid.subtract(amount).max(BigDecimal.ZERO));
+            student.setRemainingAmount(total.subtract(student.getPaidAmount()).max(BigDecimal.ZERO));
+            studentRepository.save(student);
+        }
+        paymentRepository.delete(payment);
+    }
+
+    public org.springframework.data.domain.Page<Payment> getPaymentPage(int page, int size, String search) {
+        return paymentRepository.searchPayments(search.trim().toLowerCase(java.util.Locale.ROOT),
+            org.springframework.data.domain.PageRequest.of(Math.max(0, page), Math.max(1, Math.min(100, size)),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "paymentDate", "id")));
     }
 
     public List<Payment> getStudentLedger(Long studentId) {
@@ -116,9 +134,9 @@ public class PaymentService {
     }
 
     private String generateReceiptNumber(Payment payment) {
-        // Format: REC-YYYYMMDD-XXXX where XXXX is a sequential number
+        // A unique suffix prevents receipt numbers from being reused after deletion.
         String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String sequence = String.format("%04d", paymentRepository.count() + 1);
+        String sequence = java.util.UUID.randomUUID().toString().toUpperCase();
         return "REC-" + date + "-" + sequence;
     }
 }

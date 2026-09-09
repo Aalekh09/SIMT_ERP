@@ -64,7 +64,7 @@
                     <i class="fas fa-user-plus"></i>
                     <span>Add Student</span>
                 </a>
-                <a href="../index.html#payments-panel" class="tab-btn">
+                <a href="../payments.html" class="tab-btn">
                     <i class="fas fa-money-bill"></i>
                     <span>Payments</span>
                 </a>
@@ -137,13 +137,13 @@
                             <option value="all-time" selected>All Time</option>
                         </select>
                     </div>
-                    <button class="action-btn refresh-btn" onclick="refreshAllReports()">
+                    <button class="action-btn refresh-btn" onclick="return refreshAllReports()">
                         <i class="fas fa-sync-alt"></i> Refresh
                     </button>
                     <button class="action-btn print-btn" onclick="window.print()">
                         <i class="fas fa-print"></i> Print
                     </button>
-                    <button class="action-btn export-btn" onclick="exportAllReports()">
+                    <button class="action-btn export-btn" onclick="return exportAllReports()">
                         <i class="fas fa-download"></i> Export All
                     </button>
                 </div>
@@ -158,7 +158,7 @@
                                 <button class="action-btn" onclick="monthlyAdmissionReports.toggleView()">
                                     <i class="fas fa-th-large"></i> <span id="viewToggleText">Grid View</span>
                                 </button>
-                                <button class="action-btn" onclick="exportTableToExcel('studentAdmissionsTable')">
+                                <button class="action-btn" onclick="return exportTableToExcel('studentAdmissionsTable')">
                                     <i class="fas fa-file-excel"></i> Excel
                                 </button>
                             </div>
@@ -203,11 +203,11 @@
                             <div class="report-actions">
                                 <div class="receipt-lookup">
                                     <input type="text" id="receiptNumberInput" placeholder="Enter receipt number..." class="receipt-input">
-                                    <button class="action-btn lookup-btn" onclick="lookupReceiptNumber()">
+                                    <button class="action-btn lookup-btn" onclick="return lookupReceiptNumber()">
                                         <i class="fas fa-search"></i> Lookup
                                     </button>
                                 </div>
-                                <button class="action-btn" onclick="exportTableToExcel('monthlyPaymentsTable')">
+                                <button class="action-btn" onclick="return exportTableToExcel('monthlyPaymentsTable')">
                                     <i class="fas fa-file-excel"></i> Excel
                                 </button>
                             </div>
@@ -217,7 +217,7 @@
                             <div id="receipt-details-panel" class="receipt-details-panel" style="display: none;">
                                 <div class="receipt-header">
                                     <h4><i class="fas fa-receipt"></i> Receipt Details</h4>
-                                    <button class="close-btn" onclick="closeReceiptDetails()">
+                                    <button class="close-btn" onclick="return closeReceiptDetails()">
                                         <i class="fas fa-times"></i>
                                     </button>
                                 </div>
@@ -246,13 +246,13 @@
                                     <label for="pendingFeesMonthPicker">Month:</label>
                                     <input type="month" id="pendingFeesMonthPicker" name="pendingFeesMonthPicker">
                                 </div>
-                                <button class="action-btn" onclick="loadPendingFeesByMonth()">
+                                <button class="action-btn" onclick="return loadPendingFeesByMonth()">
                                     <i class="fas fa-search"></i> Filter
                                 </button>
-                                <button class="action-btn" onclick="loadPendingFees()">
+                                <button class="action-btn" onclick="return loadPendingFees()">
                                     <i class="fas fa-refresh"></i> All
                                 </button>
-                                <button class="action-btn" onclick="exportTableToExcel('pendingFeesTable')">
+                                <button class="action-btn" onclick="return exportTableToExcel('pendingFeesTable')">
                                     <i class="fas fa-file-excel"></i> Excel
                                 </button>
                             </div>
@@ -279,7 +279,7 @@
                                     <label for="studentsMonthPicker">Month:</label>
                                     <input type="month" id="studentsMonthPicker" name="studentsMonthPicker">
                                 </div>
-                                <button class="action-btn" onclick="loadStudentsByMonth()">
+                                <button class="action-btn" onclick="return loadStudentsByMonth()">
                                     <i class="fas fa-search"></i> Show
                                 </button>
                             </div>

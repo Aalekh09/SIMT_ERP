@@ -20,8 +20,24 @@ public class CertificateService {
     @Autowired
     private StudentRepository studentRepository;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+    @Autowired
+    private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
     public List<Certificate> getAllCertificates() {
         return certificateRepository.findAll();
+    }
+
+    public org.springframework.data.domain.Page<Certificate> getCertificatePage(int page, int size,
+            String search, String status) {
+        return certificateRepository.searchCertificates(
+                search == null ? "" : search.trim().toLowerCase(java.util.Locale.ROOT),
+                status == null ? "" : status.trim().toLowerCase(java.util.Locale.ROOT),
+                org.springframework.data.domain.PageRequest.of(Math.max(0, page),
+                        Math.max(1, Math.min(100, size)),
+                        org.springframework.data.domain.Sort.by(
+                                org.springframework.data.domain.Sort.Direction.DESC, "issueDate", "id")));
     }
 
     public Optional<Certificate> getCertificateById(Long id) {
@@ -61,7 +77,26 @@ public class CertificateService {
             // is not a field in the Student entity. The certificate will be created
             // with the registration number stored in the certificate itself.
             
-            Certificate savedCertificate = certificateRepository.save(certificate);
+            Certificate savedCertificate;
+            try {
+                savedCertificate = certificateRepository.saveAndFlush(certificate);
+            } catch (org.springframework.dao.DataIntegrityViolationException failure) {
+                Throwable cause = failure;
+                boolean collision = false;
+                while (cause != null) {
+                    String message = cause.getMessage();
+                    collision |= message != null && message.contains("certificates_pkey") && message.contains("duplicate key");
+                    cause = cause.getCause();
+                }
+                if (!collision) throw failure;
+                new org.springframework.transaction.support.TransactionTemplate(transactionManager).execute(status -> {
+                    jdbcTemplate.execute("LOCK TABLE certificates IN EXCLUSIVE MODE");
+                    jdbcTemplate.queryForObject("SELECT setval(pg_get_serial_sequence('certificates', 'id'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM certificates", Long.class);
+                    return null;
+                });
+                certificate.setId(null);
+                savedCertificate = certificateRepository.saveAndFlush(certificate);
+            }
             System.out.println("Certificate saved successfully with ID: " + savedCertificate.getId());
             return savedCertificate;
         } catch (Exception e) {
@@ -110,4 +145,4 @@ public class CertificateService {
         Optional<Student> student = studentRepository.findById(studentId);
         return student.map(certificateRepository::findByStudent).orElse(List.of());
     }
-} 
+}

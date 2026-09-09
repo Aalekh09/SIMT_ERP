@@ -31,6 +31,9 @@
     <script src="api-config.js"></script>
     <script src="js/auth.js?v=20260818-3"></script>
     <script src="js/receipt-fix.js"></script>
+    <script>
+        if (location.hash === '#payments-panel' || new URLSearchParams(location.search).get('panel') === 'payments') location.replace('payments.html');
+    </script>
 </head>
 
 <body>
@@ -73,10 +76,10 @@
                     <i class="fas fa-user-plus"></i>
                     <span>Add Student</span>
                 </button>
-                <button class="tab-btn" data-tab="payments">
+                <a href="payments.html" class="tab-btn">
                     <i class="fas fa-money-bill"></i>
                     <span>Payments</span>
-                </button>
+                </a>
                 <h4>Others</h4>
                 <a href="pages/reports.html" class="tab-btn">
                     <i class="fas fa-chart-bar"></i>
@@ -419,354 +422,6 @@
             </div>
 
             <!-- Payments Panel -->
-            <div id="payments-panel" class="tab-content">
-                <div class="panel-header">
-                    <div class="panel-title">
-                        <h2><i class="fas fa-money-bill-wave"></i> Payment Management</h2>
-                        <p class="subtitle">Track and manage student payments</p>
-                    </div>
-                    <div class="panel-actions payment-actions-flex">
-                        <div class="search-container">
-                            <div class="search-box">
-                                <i class="fas fa-search"></i>
-                                <input type="text" id="paymentSearchInput" placeholder="Search payments...">
-                            </div>
-                        </div>
-                        <button id="addPaymentBtn" class="action-btn primary">
-                            <i class="fas fa-plus"></i> Add New Payment
-                        </button>
-                    </div>
-                </div>
-                <div class="panel-content">
-
-
-                    <!-- Payment Modal (hidden by default) -->
-                    <div id="addPaymentModal" class="modal" style="display:none;">
-                        <div class="modal-content modern-payment-modal">
-                            <div class="modern-modal-header">
-                                <div class="header-content">
-                                    <div class="header-icon">
-                                        <div class="icon-circle payment-icon">
-                                            <i class="fas fa-credit-card"></i>
-                                        </div>
-                                    </div>
-                                    <div class="header-text">
-                                        <h2>Add New Payment</h2>
-                                        <p>Record a new payment transaction for a student</p>
-                                    </div>
-                                </div>
-                                <button class="modern-close-btn" id="closeAddPaymentModalBtn" title="Close">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                            </div>
-                            
-                            <div class="modern-modal-body">
-                                <!-- Student Selection Card -->
-                                <div class="payment-card student-selection-card">
-                                    <div class="card-header">
-                                        <div class="card-icon">
-                                            <i class="fas fa-user-graduate"></i>
-                                        </div>
-                                        <h3>Student Selection</h3>
-                                    </div>
-                                    <div class="card-content">
-                                        <div class="search-field">
-                                            <div class="input-group">
-                                                <div class="input-icon">
-                                                    <i class="fas fa-search"></i>
-                                                </div>
-                                                <input type="text" id="studentSearchInput" placeholder="Search name, father, ID, phone or course..." class="modern-input">
-                                            </div>
-                                            <div id="paymentStudentSuggestions" class="payment-student-suggestions" hidden></div>
-                                        </div>
-                                        <div class="select-field" hidden>
-                                            <select id="studentSelect" required class="modern-select" aria-hidden="true">
-                                                <option value="">Choose a student...</option>
-                                            </select>
-                                        </div>
-                                        <!-- Selected Student Summary -->
-                                        <div id="selectedStudentSummary" class="selected-student-card" style="display:none;">
-                                            <div class="student-avatar">
-                                                <i class="fas fa-user-circle"></i>
-                                            </div>
-                                            <div class="student-info">
-                                                <div class="student-name" id="summaryStudentName">Student Name</div>
-                                                <div class="student-id" id="summaryStudentId">ID: STU0000</div>
-                                                <div class="student-meta" id="summaryStudentMeta"></div>
-                                            </div>
-                                            <div class="selection-badge">
-                                                <i class="fas fa-check-circle"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div id="paymentBalanceStrip" class="payment-balance-strip" style="display:none;">
-                                    <div><span>Total Fee</span><strong id="paymentTotalFee">₹0.00</strong></div>
-                                    <div><span>Paid</span><strong id="paymentAlreadyPaid">₹0.00</strong></div>
-                                    <div class="balance-due"><span>Amount to be Paid</span><strong id="paymentBalanceDue">₹0.00</strong></div>
-                                </div>
-
-                                <!-- Payment Details Card -->
-                                <div class="payment-card payment-details-card">
-                                    <div class="card-header">
-                                        <div class="card-icon">
-                                            <i class="fas fa-rupee-sign"></i>
-                                        </div>
-                                        <h3>Payment Information</h3>
-                                    </div>
-                                    <form id="paymentForm" class="modern-payment-form">
-                                        <div class="card-content">
-                                            <div class="form-row">
-                                                <div class="form-field">
-                                                    <label for="amount">Amount (₹)</label>
-                                                    <div class="input-group">
-                                                        <div class="input-icon">
-                                                            <i class="fas fa-rupee-sign"></i>
-                                                        </div>
-                                                    <input type="number" id="amount" required min="0.01" step="0.01" placeholder="Enter up to balance" class="modern-input">
-                                                    <small id="amountLimitHint" class="field-hint">Select a student to view the payable amount.</small>
-                                                    </div>
-                                                </div>
-                                                <div class="form-field">
-                                                    <label for="paymentMethod">Payment Method</label>
-                                                    <select id="paymentMethod" required class="modern-select">
-                                                        <option value="">Select method...</option>
-                                                        <option value="CASH">💵 Cash</option>
-                                                        <option value="ONLINE">💳 Online/UPI</option>
-                                                        <option value="CHEQUE">📄 Cheque</option>
-                                                        <option value="CARD">💳 Card</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="form-field">
-                                                <label for="description">Description</label>
-                                                <div class="input-group">
-                                                    <div class="input-icon">
-                                                        <i class="fas fa-comment-alt"></i>
-                                                    </div>
-                                                    <input type="text" id="description" required placeholder="e.g., Course fee payment, Registration fee..." class="modern-input">
-                                                </div>
-                                            </div>
-
-                                            <div class="receipt-section">
-                                                <div class="section-header">
-                                                    <i class="fas fa-receipt"></i>
-                                                    <span>Receipt Configuration</span>
-                                                </div>
-                                                <div class="form-row">
-                                                    <div class="form-field">
-                                                        <label for="receiptType">Receipt Generation</label>
-                                                        <select id="receiptType" onchange="toggleReceiptInput()" class="modern-select">
-                                                            <option value="auto">🔄 Auto Generate</option>
-                                                            <option value="manual">✏️ Manual Entry</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="form-field" id="manualReceiptGroup" style="display: none;">
-                                                        <label for="manualReceiptNumber">Receipt Number</label>
-                                                        <div class="input-group">
-                                                            <div class="input-icon">
-                                                                <i class="fas fa-hashtag"></i>
-                                                            </div>
-                                                            <input type="text" id="manualReceiptNumber" placeholder="Enter receipt number" class="modern-input">
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="modal-actions">
-                                            <button type="button" id="cancelPaymentBtn" class="btn-cancel">
-                                                <i class="fas fa-times"></i>
-                                                Cancel
-                                            </button>
-                                            <button type="submit" class="btn-submit">
-                                                <i class="fas fa-check"></i>
-                                                Submit Payment
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- End Payment Modal -->
-
-                    <!-- Edit Payment Modal -->
-                    <div id="editPaymentModal" class="modal" style="display:none;">
-                        <div class="modal-content modern-payment-modal">
-                            <div class="modern-modal-header">
-                                <div class="header-content">
-                                    <div class="header-icon">
-                                        <div class="icon-circle edit-icon">
-                                            <i class="fas fa-edit"></i>
-                                        </div>
-                                    </div>
-                                    <div class="header-text">
-                                        <h2>Edit Payment</h2>
-                                        <p>Update payment details and transaction information</p>
-                                    </div>
-                                </div>
-                                <button class="modern-close-btn" id="closeEditPaymentModalBtn" title="Close">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                            </div>
-                            
-                            <div class="modern-modal-body">
-                                <!-- Student Information Card -->
-                                <div class="payment-card student-info-card">
-                                    <div class="card-header">
-                                        <div class="card-icon">
-                                            <i class="fas fa-user-graduate"></i>
-                                        </div>
-                                        <h3>Student Information</h3>
-                                    </div>
-                                    <div class="card-content">
-                                        <div class="form-row">
-                                            <div class="form-field">
-                                                <label for="editStudentName">Student Name</label>
-                                                <div class="input-group readonly">
-                                                    <div class="input-icon">
-                                                        <i class="fas fa-user"></i>
-                                                    </div>
-                                                    <input type="text" id="editStudentName" readonly class="modern-input readonly-field">
-                                                </div>
-                                            </div>
-                                            <div class="form-field">
-                                                <label for="editStudentCourse">Course</label>
-                                                <div class="input-group readonly">
-                                                    <div class="input-icon">
-                                                        <i class="fas fa-book"></i>
-                                                    </div>
-                                                    <input type="text" id="editStudentCourse" readonly class="modern-input readonly-field">
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Payment Details Card -->
-                                <div class="payment-card payment-details-card">
-                                    <div class="card-header">
-                                        <div class="card-icon">
-                                            <i class="fas fa-receipt"></i>
-                                        </div>
-                                        <h3>Payment Details</h3>
-                                    </div>
-                                    <form id="editPaymentForm" class="modern-payment-form">
-                                        <input type="hidden" id="editPaymentId" name="paymentId">
-                                        
-                                        <div class="card-content">
-                                            <div class="form-row">
-                                                <div class="form-field">
-                                                    <label for="editReceiptNumber">Receipt Number *</label>
-                                                    <div class="input-group">
-                                                        <div class="input-icon">
-                                                            <i class="fas fa-hashtag"></i>
-                                                        </div>
-                                                        <input type="text" id="editReceiptNumber" name="receiptNumber" required placeholder="Enter receipt number" class="modern-input">
-                                                    </div>
-                                                </div>
-                                                <div class="form-field">
-                                                    <label for="editPaymentAmount">Amount (₹) *</label>
-                                                    <div class="input-group">
-                                                        <div class="input-icon">
-                                                            <i class="fas fa-rupee-sign"></i>
-                                                        </div>
-                                                        <input type="number" id="editPaymentAmount" name="amount" min="0" step="0.01" required placeholder="0.00" class="modern-input">
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="form-row">
-                                                <div class="form-field">
-                                                    <label for="editPaymentMethod">Payment Method *</label>
-                                                    <select id="editPaymentMethod" name="paymentMethod" required class="modern-select">
-                                                        <option value="">Select method...</option>
-                                                        <option value="Cash">💵 Cash</option>
-                                                        <option value="Card">💳 Card</option>
-                                                        <option value="UPI">📱 UPI</option>
-                                                        <option value="Bank Transfer">🏦 Bank Transfer</option>
-                                                        <option value="Cheque">📄 Cheque</option>
-                                                    </select>
-                                                </div>
-                                                <div class="form-field">
-                                                    <label for="editPaymentDate">Payment Date *</label>
-                                                    <div class="input-group">
-                                                        <div class="input-icon">
-                                                            <i class="fas fa-calendar-alt"></i>
-                                                        </div>
-                                                        <input type="date" id="editPaymentDate" name="paymentDate" required class="modern-input">
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="form-row">
-                                                <div class="form-field">
-                                                    <label for="editPaymentStatus">Payment Status</label>
-                                                    <select id="editPaymentStatus" name="status" class="modern-select">
-                                                        <option value="Completed">✅ Completed</option>
-                                                        <option value="Pending">⏳ Pending</option>
-                                                        <option value="Failed">❌ Failed</option>
-                                                    </select>
-                                                </div>
-                                                <div class="form-field">
-                                                    <label for="editPaymentDescription">Description</label>
-                                                    <div class="input-group">
-                                                        <div class="input-icon">
-                                                            <i class="fas fa-comment-alt"></i>
-                                                        </div>
-                                                        <input type="text" id="editPaymentDescription" name="description" placeholder="Payment description (optional)" class="modern-input">
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="modal-actions">
-                                            <button type="button" class="btn-cancel" id="cancelEditPaymentBtn">
-                                                <i class="fas fa-times"></i>
-                                                Cancel
-                                            </button>
-                                            <button type="submit" class="btn-submit">
-                                                <i class="fas fa-save"></i>
-                                                Update Payment
-                                            </button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- End Edit Payment Modal -->
-
-                    
-                    
-                    <!-- Payments Table -->
-                    <div class="payments-list">
-                        <div class="table-container">
-                            <table id="paymentsTable">
-                                <thead>
-                                    <tr>
-                                        <th>Receipt No</th>
-                                        <th>Student / Father</th>
-                                        <th>Course</th>
-                                        <th>Amount</th>
-                                        <th>Method</th>
-                                        <th>Date</th>
-                                        <th>Status</th>
-                                        <th>Type</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
             <!-- Reports Panel -->
             <div id="reports-panel" class="tab-content">
                 <div class="panel-header">
@@ -912,7 +567,7 @@
                         <p class="modal-subtitle" id="ledgerModalSubtitle">Payment history for student</p>
                     </div>
                 </div>
-                <div class="ledger-header-actions"><button type="button" class="ledger-print-btn" onclick="window.print()"><i class="fas fa-print"></i> Print</button><button class="close-btn" id="closeLedgerModalBtn" type="button" title="Close Ledger Modal" onclick="closeStudentLedgerModal()" aria-label="Close Student Ledger"><i class="fas fa-times"></i></button></div>
+                <div class="ledger-header-actions"><button type="button" class="ledger-print-btn" onclick="window.print()"><i class="fas fa-print"></i> Print</button><button class="close-btn" id="closeLedgerModalBtn" type="button" title="Close Ledger Modal" onclick="return closeStudentLedgerModal()" aria-label="Close Student Ledger"><i class="fas fa-times"></i></button></div>
             </div>
             <div class="modal-body">
                 <div class="student-info-card">
@@ -1099,6 +754,7 @@
 
     <script src="js/pagination.js"></script>
     <script src="js/script.js"></script>
+    <script src="js/payments.js?v=20260909-1"></script>
     <script>
         // API Base URL (respect existing if already defined by other scripts)
         // In Vercel production, /api/* is rewritten to the Render backend.
@@ -1172,7 +828,7 @@
                                         <h3>Unable to load payment history</h3>
                                         <p>Please check your internet connection and try again.</p>
                                         <p>Error: ${error.message}</p>
-                                        <button onclick="loadStudentLedger(${studentId})" class="retry-btn">Retry</button>
+                                        <button onclick="return loadStudentLedger(${studentId})" class="retry-btn">Retry</button>
                                     </div>
                                 </td>
                             </tr>

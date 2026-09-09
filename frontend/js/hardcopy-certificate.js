@@ -356,25 +356,32 @@ function showCertificateDetails(data, certificateId, pdfBlob = null) {
 }
 
 // Function to load existing certificate data
-async function loadExistingCertificates() {
+let certificatePage = 0;
+let certificatePageSize = 10;
+let certificateSearch = '';
+let certificateStatus = '';
+let certificateSearchTimer;
+
+async function loadExistingCertificates(page = certificatePage) {
     try {
-        console.log('Loading existing certificates...');
-        const response = await fetch(`${window.API_BASE || ''}/api/certificates`);
+        const query = new URLSearchParams({ page, size: certificatePageSize, search: certificateSearch, status: certificateStatus });
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates?${query}`);
         
         if (response.ok) {
-            const certificates = await response.json();
-            console.log('Loaded certificates:', certificates);
-            
-            // Update the table with all certificates
-            populateCertificatesTable(certificates);
+            const result = await response.json();
+            if (!Array.isArray(result.content)) throw new Error('Certificate pagination requires the updated backend. Restart the backend and refresh this page.');
+            if (page > 0 && page >= result.totalPages) return loadExistingCertificates(Math.max(0, result.totalPages - 1));
+            certificatePage = page;
+            populateCertificatesTable(result.content, result.totalElements);
+            updateCertificatePager(result);
             updateCertificateTimestamp();
         } else {
             console.error('Failed to load certificates');
-            populateCertificatesTable([]);
+            populateCertificatesTable([], 0);
         }
     } catch (error) {
         console.error('Error loading certificates:', error);
-        populateCertificatesTable([]);
+        populateCertificatesTable([], 0);
     }
 }
 
@@ -449,7 +456,7 @@ function displayEmptyCertificateData() {
 }
 
 // Function to populate certificates table
-function populateCertificatesTable(certificates) {
+function populateCertificatesTable(certificates, totalCount = certificates.length) {
     const tableBody = document.getElementById('certificatesTableBody');
     const certificateCount = document.getElementById('certificateCount');
     
@@ -460,6 +467,11 @@ function populateCertificatesTable(certificates) {
     
     // Clear existing rows
     tableBody.innerHTML = '';
+
+    if (certificateCount) {
+        certificateCount.textContent = `${totalCount} certificate${totalCount !== 1 ? 's' : ''} found`;
+        certificateCount.style.color = '';
+    }
     
     if (certificates.length === 0) {
         // Show no data row
@@ -478,20 +490,7 @@ function populateCertificatesTable(certificates) {
         return;
     }
     
-    // Update certificate count without duplicate detection
-    if (certificateCount) {
-        certificateCount.textContent = `${certificates.length} certificate${certificates.length !== 1 ? 's' : ''} found`;
-        certificateCount.style.color = '';
-    }
-
-    const newestCertificatesFirst = [...certificates].sort((a, b) => {
-        const aTime = Date.parse(a.createdAt || a.issueDate || '') || 0;
-        const bTime = Date.parse(b.createdAt || b.issueDate || '') || 0;
-        return bTime - aTime || (Number(b.id) || 0) - (Number(a.id) || 0);
-    });
-
-    // Populate table with certificates without duplicate detection
-    newestCertificatesFirst.forEach((certificate, index) => {
+    certificates.forEach((certificate, index) => {
         const row = document.createElement('tr');
         
         row.innerHTML = `
@@ -515,13 +514,13 @@ function populateCertificatesTable(certificates) {
             </td>
             <td>
                 <div class="table-actions">
-                    <button class="table-action-btn btn-table-view" onclick="viewCertificateFromTable(${certificate.id})" title="View Certificate">
+                    <button class="table-action-btn btn-table-view" onclick="return viewCertificateFromTable(${certificate.id})" title="View Certificate">
                         <i class="fas fa-eye"></i>
                     </button>
-                    <button class="table-action-btn btn-table-download" onclick="downloadCertificateFromTable(${certificate.id})" title="Download PDF">
+                    <button class="table-action-btn btn-table-download" onclick="return downloadCertificateFromTable(${certificate.id})" title="Download PDF">
                         <i class="fas fa-download"></i>
                     </button>
-                    <button class="table-action-btn btn-table-edit" onclick="editCertificateFromTable(${certificate.id})" title="Edit Certificate">
+                    <button class="table-action-btn btn-table-edit" onclick="return editCertificateFromTable(${certificate.id})" title="Edit Certificate">
                         <i class="fas fa-edit"></i>
                     </button>
                 </div>
@@ -529,6 +528,30 @@ function populateCertificatesTable(certificates) {
         `;
         tableBody.appendChild(row);
     });
+}
+
+function updateCertificatePager(result) {
+    const pager = document.getElementById('certificatePager');
+    if (!pager) return;
+    const start = result.totalElements ? certificatePage * certificatePageSize + 1 : 0;
+    const end = certificatePage * certificatePageSize + result.content.length;
+    pager.innerHTML = `
+        <div class="certificate-page-summary">
+            <span class="certificate-page-range">Showing <strong>${start}-${end}</strong> of <strong>${result.totalElements}</strong> certificates</span>
+            <label class="certificate-page-size-label">Rows per page
+                <select id="certificatePageSize" aria-label="Certificates per page"><option value="10">10</option><option value="25">25</option><option value="50">50</option></select>
+            </label>
+        </div>
+        <div class="certificate-page-actions">
+            <button type="button" class="certificate-page-button" id="certificatePreviousPage" ${certificatePage === 0 ? 'disabled' : ''}><i class="fas fa-chevron-left" aria-hidden="true"></i> Previous</button>
+            <span class="certificate-page-number">Page ${result.totalPages ? certificatePage + 1 : 0} of ${result.totalPages}</span>
+            <button type="button" class="certificate-page-button certificate-page-next" id="certificateNextPage" ${certificatePage + 1 >= result.totalPages ? 'disabled' : ''}>Next <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+        </div>`;
+    const size = document.getElementById('certificatePageSize');
+    size.value = String(certificatePageSize);
+    size.addEventListener('change', event => { certificatePageSize = Number(event.target.value); loadExistingCertificates(0); });
+    document.getElementById('certificatePreviousPage').addEventListener('click', () => loadExistingCertificates(certificatePage - 1));
+    document.getElementById('certificateNextPage').addEventListener('click', () => loadExistingCertificates(certificatePage + 1));
 }
 
 // Function to get status class for styling
@@ -687,29 +710,10 @@ async function editCertificateFromTable(certificateId) {
 // Function to filter certificates based on search
 function filterCertificates() {
     const searchInput = document.getElementById('certificateSearchInput');
-    const tableRows = document.querySelectorAll('#certificatesTableBody tr:not(.no-data-row)');
-    
     if (!searchInput) return;
-    
-    const searchTerm = searchInput.value.toLowerCase().trim();
-    let visibleCount = 0;
-    
-    tableRows.forEach(row => {
-        const text = row.textContent.toLowerCase();
-        const isVisible = text.includes(searchTerm);
-        row.style.display = isVisible ? '' : 'none';
-        if (isVisible) visibleCount++;
-    });
-    
-    // Update count
-    const certificateCount = document.getElementById('certificateCount');
-    if (certificateCount) {
-        if (searchTerm) {
-            certificateCount.textContent = `${visibleCount} certificate${visibleCount !== 1 ? 's' : ''} found (filtered)`;
-        } else {
-            certificateCount.textContent = `${tableRows.length} certificate${tableRows.length !== 1 ? 's' : ''} found`;
-        }
-    }
+    certificateSearch = searchInput.value.trim();
+    clearTimeout(certificateSearchTimer);
+    certificateSearchTimer = setTimeout(() => loadExistingCertificates(0), 300);
 }
 
 // Duplicate certificate checking function removed - allowing multiple certificates per student
@@ -1024,6 +1028,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (certificateSearchInput) {
         certificateSearchInput.addEventListener('input', filterCertificates);
     }
+    document.getElementById('statusFilter')?.addEventListener('change', event => {
+        certificateStatus = event.target.value;
+        loadExistingCertificates(0);
+    });
 
     const certificateForm = document.getElementById('certificateForm');
     if (certificateForm) {

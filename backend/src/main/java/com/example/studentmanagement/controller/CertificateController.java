@@ -27,10 +27,19 @@ public class CertificateController {
     @Autowired
     private CertificateService certificateService;
 
-    @GetMapping
+    @GetMapping(params = "!page")
     public ResponseEntity<List<Certificate>> getAllCertificates() {
         List<Certificate> certificates = certificateService.getAllCertificates();
         return ResponseEntity.ok(certificates);
+    }
+
+    @GetMapping(params = "page")
+    public ResponseEntity<org.springframework.data.domain.Page<Certificate>> getCertificatePage(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String status) {
+        return ResponseEntity.ok(certificateService.getCertificatePage(page, size, search, status));
     }
 
     @GetMapping("/{id}")
@@ -152,4 +161,4 @@ public class CertificateController {
             return ResponseEntity.status(500).build();
         }
     }
-} 
+}

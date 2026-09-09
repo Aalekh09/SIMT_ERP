@@ -1,3 +1,53 @@
+// Keep each action locked until its asynchronous handler has settled.
+(function () {
+    const pending = new WeakSet();
+    const style = document.createElement('style');
+    style.textContent = 'button[aria-busy="true"], input[aria-busy="true"] { opacity:.6; cursor:wait; }';
+    document.head.appendChild(style);
+    const wrappers = new WeakMap();
+    function wrap(handler) {
+        if (typeof handler !== 'function') return handler;
+        if (wrappers.has(handler)) return wrappers.get(handler);
+        const wrapped = function (event) {
+            const owner = event.type === 'submit' ? event.target : (event.currentTarget instanceof Element ? event.currentTarget : event.target.closest?.('button'));
+            if (!owner) return handler.call(this, event);
+            if (pending.has(owner)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+            // Invoke before disabling so FormData still includes the form's controls.
+            const buttons = owner.matches('form') ? [...owner.querySelectorAll('button, input[type="submit"]')] : [owner];
+            const states = buttons.map(button => [button, button.disabled, button.getAttribute('aria-busy')]);
+            pending.add(owner);
+            let result;
+            try { result = handler.call(this, event); }
+            catch (error) { pending.delete(owner); throw error; }
+            if (!result || typeof result.then !== 'function') { pending.delete(owner); return result; }
+            buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
+            return Promise.resolve(result).finally(() => {
+                pending.delete(owner);
+                states.forEach(([button, disabled, busy]) => {
+                    button.disabled = disabled;
+                    if (busy === null) button.removeAttribute('aria-busy'); else button.setAttribute('aria-busy', busy);
+                });
+            });
+        };
+        wrappers.set(handler, wrapped);
+        wrappers.set(wrapped, wrapped);
+        return wrapped;
+    }
+    const add = EventTarget.prototype.addEventListener;
+    const remove = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function (type, handler, options) {
+        return add.call(this, type, type === 'submit' || type === 'click' ? wrap(handler) : handler, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, handler, options) {
+        return remove.call(this, type, type === 'submit' || type === 'click' ? wrappers.get(handler) || handler : handler, options);
+    };
+    // Property handlers (including dynamically inserted inline buttons) are installed at dispatch time.
+    ['submit', 'click'].forEach(type => add.call(document, type, event => {
+        const owner = type === 'submit' ? event.target : event.target.closest?.('[onclick]');
+        if (owner && owner['on' + type]) owner['on' + type] = wrap(owner['on' + type]);
+    }, true));
+})();
+
 (function () {
     const TOKEN_KEY = 'accessToken';
     const token = () => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);

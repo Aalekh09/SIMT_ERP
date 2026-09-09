@@ -41,7 +41,7 @@ class NotificationManager {
         if (bulkEmailForm) {
             bulkEmailForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                this.sendBulkEmail();
+                return this.sendBulkEmail();
             });
         }
         

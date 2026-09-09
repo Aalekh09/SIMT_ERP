@@ -128,7 +128,7 @@
                         <button class="btn-secondary" onclick="window.print()">
                             <i class="fas fa-print"></i> Print
                         </button>
-                        <button class="btn-primary" onclick="exportTeacherCsv()">
+                        <button class="btn-primary" onclick="return exportTeacherCsv()">
                             <i class="fas fa-file-export"></i> Export CSV
                         </button>
                     </div>
@@ -281,10 +281,10 @@
                                                 </select>
                                             </td>
                                             <td>
-                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="shiftStudent(${t.teacherId || t.id}, ${s.id})">
+                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="return shiftStudent(${t.teacherId || t.id}, ${s.id})">
                                                     <i class="fas fa-right-left"></i> Shift
                                                 </button>
-                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="unassignStudent(${s.id})">
+                                                <button class="btn-secondary" style="padding:8px 12px;" onclick="return unassignStudent(${s.id})">
                                                     <i class="fas fa-link-slash"></i> Unassign
                                                 </button>
                                             </td>

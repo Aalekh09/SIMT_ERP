@@ -8687,6 +8687,113 @@ hanced Feedback Modal Scrolling */
     background: #f8f9fa;
 }
 
+/* Hardcopy certificate table pagination */
+.table-pagination {
+    min-height: 72px;
+    padding: 14px 18px;
+    border-top: 1px solid #e2e8f0;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.certificate-page-summary,
+.certificate-page-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.certificate-page-summary { color: #64748b; font-size: 0.875rem; }
+.certificate-page-range strong { color: #1e293b; font-weight: 700; }
+
+.certificate-page-size-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 12px;
+    border-left: 1px solid #e2e8f0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.certificate-page-size-label select {
+    appearance: none;
+    min-width: 56px;
+    padding: 7px 26px 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #1e293b;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23475569' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.certificate-page-button {
+    border: 1px solid #d7e0ed;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    padding: 8px 12px;
+    min-width: 102px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+.certificate-page-button:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); background: #eff6ff; }
+.certificate-page-next { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.certificate-page-next:hover:not(:disabled) { background: var(--primary-dark); color: #fff; }
+.certificate-page-button:disabled { opacity: .45; cursor: not-allowed; }
+.certificate-page-number { color: #64748b; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+
+/* Payments pagination follows the certificate list control bar. */
+.payment-pagination {
+    min-height: 72px;
+    margin-top: 16px;
+    padding: 14px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.payment-page-summary, .payment-page-actions { display: flex; align-items: center; gap: 12px; }
+.payment-page-summary [role="status"] { color: #64748b; font-size: .875rem; }
+.payment-page-summary strong { color: #1e293b; font-weight: 700; }
+.payment-page-size-label { display: flex; align-items: center; gap: 8px; padding-left: 12px; border-left: 1px solid #e2e8f0; color: #475569; font-size: .8rem; font-weight: 600; }
+.payment-page-size-label select { appearance: none; min-width: 56px; padding: 7px 26px 7px 10px; border: 1px solid #cbd5e1; border-radius: 7px; color: #1e293b; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23475569' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center; font-weight: 700; cursor: pointer; }
+.payment-page-button, .payment-refresh-button { border: 1px solid #d7e0ed; border-radius: 8px; background: #fff; color: #334155; padding: 8px 12px; font-size: .82rem; font-weight: 700; cursor: pointer; transition: all .2s ease; }
+.payment-page-button { min-width: 102px; }
+.payment-page-button:hover:not(:disabled), .payment-refresh-button:hover:not(:disabled) { border-color: var(--primary-color); color: var(--primary-color); background: #eff6ff; }
+.payment-page-next { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.payment-page-next:hover:not(:disabled) { background: var(--primary-dark); color: #fff; }
+.payment-page-button:disabled, .payment-refresh-button:disabled { opacity: .45; cursor: not-allowed; }
+.payment-page-number { color: #64748b; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+
+@media (max-width: 640px) {
+    .table-pagination { align-items: stretch; padding: 14px; }
+    .certificate-page-summary, .certificate-page-actions { justify-content: space-between; width: 100%; }
+    .certificate-page-actions { gap: 7px; }
+    .certificate-page-button { min-width: auto; padding: 8px 10px; }
+    .certificate-page-number { font-size: .72rem; }
+    .payment-pagination { align-items: stretch; padding: 14px; }
+    .payment-page-summary, .payment-page-actions { justify-content: space-between; width: 100%; }
+    .payment-page-actions { gap: 7px; }
+    .payment-page-button { min-width: auto; padding: 8px 10px; }
+    .payment-page-number { font-size: .72rem; }
+    .payment-refresh-button span { display: none; }
+}
+
 .status-badge {
     padding: 0.25rem 0.75rem;
     border-radius: 20px;

@@ -450,13 +450,13 @@
                 <div class="teacher-panel">
         <!-- Action Buttons -->
         <div class="action-buttons" style="margin-bottom: 20px;">
-            <button class="btn-primary" onclick="showAddTeacherModal()">
+            <button class="btn-primary" onclick="return showAddTeacherModal()">
                 <i class="fas fa-user-plus"></i> Add New Teacher
             </button>
-            <button class="btn-secondary" onclick="showAssignStudentModal()">
+            <button class="btn-secondary" onclick="return showAssignStudentModal()">
                 <i class="fas fa-user-tag"></i> Assign Student to Teacher
             </button>
-            <button class="btn-secondary" onclick="loadTeacherPanel()">
+            <button class="btn-secondary" onclick="return loadTeacherPanel()">
                 <i class="fas fa-rotate-right"></i> Refresh
             </button>
         </div>
@@ -474,7 +474,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h3><i class="fas fa-user-plus"></i> Add New Teacher</h3>
-                    <button class="close-btn" onclick="closeAddTeacherModal()">&times;</button>
+                    <button class="close-btn" onclick="return closeAddTeacherModal()">&times;</button>
                 </div>
                 <form id="addTeacherForm" class="form-grid">
                     <div class="form-group">
@@ -506,7 +506,7 @@
                         <button type="submit" class="btn-primary">
                             <i class="fas fa-save"></i> Add Teacher
                         </button>
-                        <button type="button" class="btn-secondary" onclick="closeAddTeacherModal()">
+                        <button type="button" class="btn-secondary" onclick="return closeAddTeacherModal()">
                             <i class="fas fa-times"></i> Cancel
                         </button>
                     </div>
@@ -519,7 +519,7 @@
             <div class="modal-content modal-lg">
                 <div class="modal-header">
                     <h3><i class="fas fa-user-tag"></i> Assign Student to Teacher</h3>
-                    <button class="close-btn" onclick="closeAssignStudentModal()">&times;</button>
+                    <button class="close-btn" onclick="return closeAssignStudentModal()">&times;</button>
                 </div>
                 <form id="assignStudentForm" class="form-grid">
                     <div class="form-group">
@@ -555,7 +555,7 @@
                         <button type="submit" class="btn-primary">
                             <i class="fas fa-link"></i> Assign Student
                         </button>
-                        <button type="button" class="btn-secondary" onclick="closeAssignStudentModal()">
+                        <button type="button" class="btn-secondary" onclick="return closeAssignStudentModal()">
                             <i class="fas fa-times"></i> Cancel
                         </button>
                     </div>

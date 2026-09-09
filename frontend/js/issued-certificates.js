@@ -184,7 +184,7 @@ class IssuedCertificatesManager {
         const statusClass = this.getStatusClass(certificate.status);
         
         return `
-            <div class="certificate-card ${isDuplicate ? 'duplicate' : ''}" onclick="showCertificateDetails(${certificate.id})">
+            <div class="certificate-card ${isDuplicate ? 'duplicate' : ''}" onclick="return showCertificateDetails(${certificate.id})">
                 <div class="certificate-header">
                     <div class="certificate-id">
                         <span>CERT-${certificate.id}</span>

@@ -546,7 +546,7 @@ function updateRecentActivity(activities) {
     }
     
     activityList.innerHTML = activities.map(activity => `
-        <div class="activity-item" onclick="handleActivityClick('${activity.type}', ${activity.id})">
+        <div class="activity-item" onclick="return handleActivityClick('${activity.type}', ${activity.id})">
             <div class="activity-icon ${activity.type}">
                 <i class="fas ${activity.icon}"></i>
             </div>
@@ -566,7 +566,7 @@ function handleActivityClick(type, id) {
             window.location.href = 'index.html';
             break;
         case 'payment':
-            window.location.href = 'index.html#payments-panel';
+            window.location.href = 'payments.html';
             break;
         case 'enquiry':
             window.location.href = 'enquiry.html';
@@ -590,7 +590,7 @@ function navigateToEnquiry() {
 
 function openPaymentModal() {
     // This would need to be implemented based on your existing payment modal
-    window.location.href = 'index.html#payments-panel';
+    window.location.href = 'payments.html';
 }
 
 function navigateToCertificate() {
@@ -669,7 +669,7 @@ function showActivityError() {
             <div class="activity-empty">
                 <i class="fas fa-exclamation-triangle"></i>
                 <p>Failed to load recent activity</p>
-                <button onclick="loadRecentActivity()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                <button onclick="return loadRecentActivity()" style="margin-top: 1rem; padding: 0.5rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
                     Retry
                 </button>
             </div>

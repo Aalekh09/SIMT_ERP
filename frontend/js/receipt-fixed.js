@@ -426,7 +426,7 @@ function generateReceipt(payment) {
             
             <div style="text-align: center;">
                 <button class="print-button" onclick="window.print()">🖨️ Print Receipt</button>
-                <button class="print-button" onclick="downloadReceipt()" style="margin-left: 10px;">💾 Download Receipt</button>
+                <button class="print-button" onclick="return downloadReceipt()" style="margin-left: 10px;">💾 Download Receipt</button>
             </div>
             
             <script>
