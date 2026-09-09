@@ -10,6 +10,23 @@ const apiPageOrigin = window.API_BASE || ((window.location.hostname === 'localho
 const API_BASE = apiPageOrigin.replace(/\/$/, '');
 const REPORTS_API_BASE = `${API_BASE}/api/reports`;
 
+async function loadOperationalSummary() {
+    const target = document.getElementById('operationalSummaryDetails');
+    if (!target) return;
+    try {
+        const response = await fetch(`${REPORTS_API_BASE}/operational-summary`);
+        if (!response.ok) throw new Error('Unable to load operational summary');
+        const data = await response.json();
+        document.getElementById('dailyCollection').textContent = `₹${Number(data.dailyCollection || 0).toLocaleString('en-IN')}`;
+        document.getElementById('monthlyCollection').textContent = `₹${Number(data.monthlyCollection || 0).toLocaleString('en-IN')}`;
+        document.getElementById('enquiryConversion').textContent = `${data.enquiryConversion.rate || 0}% (${data.enquiryConversion.converted || 0}/${data.enquiryConversion.total || 0})`;
+        const aging = Object.entries(data.feeAging || {}).map(([band, amount]) => `<span>${band}: <strong>₹${Number(amount).toLocaleString('en-IN')}</strong></span>`).join('');
+        const courses = Object.entries(data.admissionsByCourse || {}).map(([course, count]) => `<li>${course}: <strong>${count}</strong></li>`).join('') || '<li>No admissions yet</li>';
+        const teachers = (data.teacherPerformance || []).map(row => `<li>${row.teacher}: <strong>${row.assignedStudents}</strong> students, ${row.completedStudents} completed</li>`).join('') || '<li>No teacher assignments yet</li>';
+        target.innerHTML = `<div class="report-status-summary">${aging}</div><div class="reports-grid"><div><h4>Admissions by course</h4><ul>${courses}</ul></div><div><h4>Teacher & student performance</h4><ul>${teachers}</ul></div></div>`;
+    } catch (error) { target.textContent = error.message; }
+}
+
 // Chart instances
 let revenueChart, studentChart, courseChart, paymentMethodChart;
 
@@ -305,6 +322,7 @@ function initializeMobileMenu() {
 document.addEventListener('DOMContentLoaded', () => {
     // Initialize mobile menu
     initializeMobileMenu();
+    loadOperationalSummary();
     
     // Wait a bit for MonthlyAdmissionReports to initialize first
     setTimeout(() => {

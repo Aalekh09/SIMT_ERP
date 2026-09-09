@@ -14,6 +14,7 @@ import com.example.studentmanagement.model.Certificate;
 import com.example.studentmanagement.repository.CertificateRepository;
 import com.example.studentmanagement.repository.StudentRepository;
 import com.example.studentmanagement.service.CertificateService;
+import com.example.studentmanagement.service.ActivityService;
 
 @ExtendWith(MockitoExtension.class)
 class CertificateRecoveryTests {
@@ -21,6 +22,7 @@ class CertificateRecoveryTests {
     @Mock StudentRepository studentRepository;
     @Mock JdbcTemplate jdbcTemplate;
     @Mock PlatformTransactionManager transactionManager;
+    @Mock ActivityService activityService;
     @InjectMocks CertificateService service;
 
     @Test

@@ -142,15 +142,9 @@ let lastGeneratedPDF = null;
 async function generateCertificatePDF(data, photoFile = null) {
     try {
         // Prepare QR data as a formatted string for readability
-        const qrDataString = `
-Thank you for joining Saha Institute of Management & Technology!
-
-Congratulations, ${titleCase(data.name || '')}!
-You have successfully completed the course: ${titleCase(data.certificate || '')}.
-
-We are proud of your achievement and wish you a bright future ahead.
-
-- Saha Institute of Management & Technology`;
+        const verificationBase = new URL('verify-certificate.html', window.location.href);
+        verificationBase.searchParams.set('id', data.certificateId || data.registration || '');
+        const qrDataString = verificationBase.toString();
 
         // Generate QR code
         const qrDataUrl = await new Promise((resolve, reject) => {
@@ -883,6 +877,14 @@ async function saveCertificateToBackend(data, pdfBlob) {
     }
 }
 
+async function uploadCertificatePdf(certificateId, data, pdfBlob) {
+    if (!certificateId || !pdfBlob) return;
+    const formData = new FormData();
+    formData.append('pdf', pdfBlob, `certificate_${data.registration}.pdf`);
+    const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}/upload-pdf`, { method: 'POST', body: formData });
+    if (!response.ok) throw new Error('Certificate saved but its PDF could not be uploaded');
+}
+
 // Ensure the DOM is fully loaded before running the script
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('DOM loaded, initializing certificate page...');
@@ -1065,9 +1067,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             data.rows = rows;
             console.log('Subject rows gathered:', rows);
             
-            // Generate PDF using reusable function
+            // Save first so the generated PDF's QR code contains the actual certificate ID.
             const photoInput = form['photo'];
             const photoFile = photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
+            const certificateId = await saveCertificateToBackend(data, null);
+            if (!certificateId) throw new Error('Certificate could not be saved');
+            data.certificateId = certificateId;
             const pdfBlob = await generateCertificatePDF(data, photoFile);
             lastGeneratedPDF = pdfBlob;
             
@@ -1081,10 +1086,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             URL.revokeObjectURL(link.href);
             console.log('PDF saved successfully');
             
-            // Save certificate to backend and refresh table
-            console.log('Attempting to save certificate to backend...');
-            const certificateId = await saveCertificateToBackend(data, pdfBlob);
-            console.log('Certificate saved to backend, ID:', certificateId);
+            await uploadCertificatePdf(certificateId, data, pdfBlob);
             
             // Refresh the certificate table to show the new certificate
             await loadExistingCertificates();

@@ -11,6 +11,7 @@ com\example\studentmanagement\controller\StudentPanelController$CertificateView.
 com\example\studentmanagement\model\Certificate.class
 com\example\studentmanagement\config\WebConfig.class
 com\example\studentmanagement\repository\TeacherRepository.class
+com\example\studentmanagement\controller\ActivityController.class
 com\example\studentmanagement\repository\PaymentRepository.class
 com\example\studentmanagement\controller\StudentPanelController$PasswordChange.class
 com\example\studentmanagement\service\EnquiryService.class
@@ -24,7 +25,10 @@ com\example\studentmanagement\repository\EnquiryRepository.class
 com\example\studentmanagement\security\JwtService$TokenMetadata.class
 com\example\studentmanagement\controller\BatchController.class
 com\example\studentmanagement\controller\ReportController.class
+com\example\studentmanagement\service\ActivityService.class
 com\example\studentmanagement\controller\CertificateController.class
+com\example\studentmanagement\model\Activity.class
+com\example\studentmanagement\repository\ActivityRepository.class
 com\example\studentmanagement\model\FeedbackRequest.class
 com\example\studentmanagement\model\Payment.class
 com\example\studentmanagement\service\PaymentService.class

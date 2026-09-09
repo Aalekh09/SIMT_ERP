@@ -49,6 +49,23 @@ public class CertificateController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/verify/{id}")
+    public ResponseEntity<java.util.Map<String, Object>> verifyCertificate(@PathVariable Long id) {
+        return certificateService.getCertificateById(id).map(certificate -> {
+            java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+            payload.put("verified", true); payload.put("certificateId", "CERT-" + certificate.getId());
+            payload.put("studentName", certificate.getStudentName() == null ? "" : certificate.getStudentName());
+            payload.put("course", certificate.getType() == null ? "" : certificate.getType());
+            payload.put("issueDate", certificate.getIssueDate() == null ? "" : certificate.getIssueDate().toString());
+            payload.put("status", certificate.getStatus() == null ? "" : certificate.getStatus());
+            return ResponseEntity.ok(payload);
+        }).orElseGet(() -> {
+            java.util.Map<String, Object> payload = new java.util.LinkedHashMap<>();
+            payload.put("verified", false); payload.put("message", "Certificate not found");
+            return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND).body(payload);
+        });
+    }
+
     @PostMapping
     public ResponseEntity<?> createCertificate(@RequestBody Certificate certificate) {
         try {

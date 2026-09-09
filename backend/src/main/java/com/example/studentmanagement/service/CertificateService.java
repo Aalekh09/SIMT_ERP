@@ -24,6 +24,8 @@ public class CertificateService {
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @Autowired
+    private ActivityService activityService;
 
     public List<Certificate> getAllCertificates() {
         return certificateRepository.findAll();
@@ -59,6 +61,10 @@ public class CertificateService {
             // Ensure issue date is set
             if (certificate.getIssueDate() == null) {
                 certificate.setIssueDate(LocalDate.now());
+            }
+            if (certificate.getRegistrationNumber() != null && !certificate.getRegistrationNumber().trim().isEmpty()
+                    && certificateRepository.existsByRegistrationNumberIgnoreCase(certificate.getRegistrationNumber().trim())) {
+                throw new IllegalArgumentException("A certificate with this registration number already exists");
             }
             
             // Explicitly set student to null if not provided (for standalone certificates)
@@ -98,6 +104,7 @@ public class CertificateService {
                 savedCertificate = certificateRepository.saveAndFlush(certificate);
             }
             System.out.println("Certificate saved successfully with ID: " + savedCertificate.getId());
+            activityService.record("certificate", "Certificate generated", "CERT-" + savedCertificate.getId() + " issued for " + savedCertificate.getStudentName() + ".");
             return savedCertificate;
         } catch (Exception e) {
             System.err.println("Error in CertificateService.createCertificate: " + e.getMessage());

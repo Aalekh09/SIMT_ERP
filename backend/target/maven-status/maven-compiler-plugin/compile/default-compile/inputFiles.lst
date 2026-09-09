@@ -19,6 +19,7 @@ D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\e
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\model\Enquiry.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\AnnouncementRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\AppUserRepository.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\ActivityService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\ReportController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\PaymentRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\TeacherService.java
@@ -27,12 +28,15 @@ D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\e
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\school\student\model\TeacherRole.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\EnquiryRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\PaymentService.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\ActivityController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\config\WebConfig.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\security\AuthenticatedUser.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\StudentController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\StudentPanelController.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\ActivityRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\AuthController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\repository\FeedbackRepository.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\model\Activity.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\CertificateService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\controller\PaymentController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System\backend\src\main\java\com\example\studentmanagement\service\StudentService.java

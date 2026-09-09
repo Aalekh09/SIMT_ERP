@@ -13,6 +13,7 @@ import java.util.List;
 
 @Repository
 public interface CertificateRepository extends JpaRepository<Certificate, Long> {
+    boolean existsByRegistrationNumberIgnoreCase(String registrationNumber);
     @EntityGraph(attributePaths = "student")
     @Query("select c from Certificate c left join c.student s "
             + "where (:status = '' or lower(coalesce(c.status, '')) = :status) "

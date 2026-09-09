@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, exception) ->
                                 writeError(response, HttpStatus.FORBIDDEN, "Access denied")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/health", "/error").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/health", "/api/certificates/verify/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/students/photo/**").permitAll()
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         .requestMatchers("/api/**").hasRole("ADMIN")

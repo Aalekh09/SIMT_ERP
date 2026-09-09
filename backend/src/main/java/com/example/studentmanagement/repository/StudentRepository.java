@@ -12,6 +12,8 @@ import com.example.studentmanagement.model.Teacher;
 @Repository
 public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByPhoneNumber(String phoneNumber);
+    boolean existsByPhoneNumber(String phoneNumber);
+    boolean existsByPhoneNumberAndIdNot(String phoneNumber, Long id);
     List<Student> findByPhoneNumberOrderByIdDesc(String phoneNumber);
     List<Student> findByTeacher(Teacher teacher);
     boolean existsByStudentCode(String studentCode);

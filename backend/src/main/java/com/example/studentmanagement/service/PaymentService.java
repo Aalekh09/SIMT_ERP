@@ -21,6 +21,8 @@ public class PaymentService {
     
     @Autowired
     private StudentRepository studentRepository;
+    @Autowired
+    private ActivityService activityService;
 
     @Transactional
     public Payment createPayment(Payment payment) {
@@ -42,6 +44,9 @@ public class PaymentService {
         payment.setStudent(student);
         // Set receipt number based on manual entry or auto-generation
         if (payment.getManualReceiptNumber() != null && !payment.getManualReceiptNumber().trim().isEmpty()) {
+            if (paymentRepository.existsByReceiptNumberIgnoreCase(payment.getManualReceiptNumber().trim())) {
+                throw new IllegalArgumentException("This receipt number is already in use");
+            }
             payment.setReceiptNumber(payment.getManualReceiptNumber());
             payment.setIsManualReceipt(true);
         } else {
@@ -54,6 +59,7 @@ public class PaymentService {
         student.setPaidAmount(paid.add(amount));
         student.setRemainingAmount(balance.subtract(amount));
         studentRepository.save(student);
+        activityService.record("payment", "Payment received", "₹" + amount + " received from " + student.getName() + " (receipt " + saved.getReceiptNumber() + ").");
         return saved;
     }
 

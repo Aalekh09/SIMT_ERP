@@ -32,8 +32,9 @@ public class StudentController {
     private BatchRepository batchRepository;
 
     @PostMapping
-    public ResponseEntity<Student> createStudent(@RequestBody Student student) {
-        return ResponseEntity.ok(studentService.createStudent(student));
+    public ResponseEntity<?> createStudent(@RequestBody Student student) {
+        try { return ResponseEntity.ok(studentService.createStudent(student)); }
+        catch (IllegalArgumentException exception) { return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage())); }
     }
 
     @PostMapping("/with-document")
@@ -172,8 +173,9 @@ public class StudentController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Student> updateStudent(@PathVariable Long id, @RequestBody Student student) {
-        return ResponseEntity.ok(studentService.updateStudent(id, student));
+    public ResponseEntity<?> updateStudent(@PathVariable Long id, @RequestBody Student student) {
+        try { return ResponseEntity.ok(studentService.updateStudent(id, student)); }
+        catch (IllegalArgumentException exception) { return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage())); }
     }
 
     @PostMapping("/{id}/photo")

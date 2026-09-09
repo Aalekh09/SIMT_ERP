@@ -21,6 +21,8 @@ public class EnquiryService {
 
     @Autowired
     private StudentRepository studentRepository;
+    @Autowired
+    private ActivityService activityService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -120,6 +122,7 @@ public class EnquiryService {
             student.setEnquiryId(enquiry.getId());
             // Other fields can be set to null or default
             studentRepository.save(student);
+            activityService.record("enquiry", "Enquiry converted", enquiry.getName() + " was converted to a student for " + enquiry.getCourse() + ".");
 
             return enquiry;
         }

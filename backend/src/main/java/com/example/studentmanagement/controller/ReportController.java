@@ -6,6 +6,7 @@ import com.example.studentmanagement.model.Student;
 import com.example.studentmanagement.repository.EnquiryRepository;
 import com.example.studentmanagement.repository.PaymentRepository;
 import com.example.studentmanagement.repository.StudentRepository;
+import com.example.studentmanagement.repository.TeacherRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +27,39 @@ public class ReportController {
     private PaymentRepository paymentRepository;
     @Autowired
     private EnquiryRepository enquiryRepository;
+    @Autowired
+    private TeacherRepository teacherRepository;
+
+    @GetMapping("/operational-summary")
+    public Map<String, Object> getOperationalSummary() {
+        List<Payment> payments = paymentRepository.findAll();
+        List<Student> students = studentRepository.findAll();
+        List<Enquiry> enquiries = enquiryRepository.findAll();
+        java.time.LocalDate today = java.time.LocalDate.now();
+        double dailyCollection = payments.stream().filter(p -> p.getPaymentDate() != null && p.getPaymentDate().toLocalDate().equals(today))
+                .map(Payment::getAmount).filter(Objects::nonNull).mapToDouble(Double::doubleValue).sum();
+        double monthlyCollection = payments.stream().filter(p -> p.getPaymentDate() != null && YearMonth.from(p.getPaymentDate()).equals(YearMonth.now()))
+                .map(Payment::getAmount).filter(Objects::nonNull).mapToDouble(Double::doubleValue).sum();
+        Map<String, Double> aging = new LinkedHashMap<>();
+        aging.put("0-30 days", 0d); aging.put("31-60 days", 0d); aging.put("61-90 days", 0d); aging.put("90+ days", 0d);
+        for (Student student : students) {
+            if (student.getRemainingAmount() == null || student.getRemainingAmount().signum() <= 0 || student.getAdmissionDate() == null) continue;
+            long days = java.time.temporal.ChronoUnit.DAYS.between(student.getAdmissionDate(), today);
+            String band = days <= 30 ? "0-30 days" : days <= 60 ? "31-60 days" : days <= 90 ? "61-90 days" : "90+ days";
+            aging.put(band, aging.get(band) + student.getRemainingAmount().doubleValue());
+        }
+        Map<String, Long> admissionsByCourse = students.stream().filter(s -> s.getCourses() != null && !s.getCourses().isBlank())
+                .collect(Collectors.groupingBy(Student::getCourses, LinkedHashMap::new, Collectors.counting()));
+        long converted = enquiries.stream().filter(Enquiry::isConvertedToStudent).count();
+        List<Map<String, Object>> teacherPerformance = teacherRepository.findAll().stream().map(teacher -> {
+            long assigned = students.stream().filter(s -> s.getTeacher() != null && Objects.equals(s.getTeacher().getId(), teacher.getId())).count();
+            long completed = students.stream().filter(s -> s.getTeacher() != null && Objects.equals(s.getTeacher().getId(), teacher.getId()) && Boolean.TRUE.equals(s.getCompleted())).count();
+            return Map.<String, Object>of("teacher", teacher.getName(), "assignedStudents", assigned, "completedStudents", completed);
+        }).collect(Collectors.toList());
+        return Map.of("dailyCollection", dailyCollection, "monthlyCollection", monthlyCollection, "feeAging", aging,
+                "admissionsByCourse", admissionsByCourse, "enquiryConversion", Map.of("total", enquiries.size(), "converted", converted,
+                "rate", enquiries.isEmpty() ? 0d : Math.round(converted * 10000d / enquiries.size()) / 100d), "teacherPerformance", teacherPerformance);
+    }
 
     // 1. Monthly Student Admissions (by id, fallback: not perfect if no createdAt)
     @GetMapping("/monthly-student-admissions")

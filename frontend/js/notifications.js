@@ -13,7 +13,7 @@ class NotificationManager {
         this.initializeThemeToggle();
         this.initializeMobileMenu();
         await this.loadStudents();
-        this.loadEmailActivity();
+        await this.loadEmailActivity();
         this.updateStats();
     }
     
@@ -263,36 +263,18 @@ class NotificationManager {
         document.getElementById(modalId).style.display = 'none';
     }
     
-    loadEmailActivity() {
-        // Simulate email activity data
-        this.emailActivity = [
-            {
-                type: 'success',
-                title: 'Fee Reminders Sent',
-                description: 'Sent to 15 students with pending payments',
-                time: '2 hours ago'
-            },
-            {
-                type: 'success',
-                title: 'Welcome Email Sent',
-                description: 'New student: John Doe',
-                time: '4 hours ago'
-            },
-            {
-                type: 'error',
-                title: 'Email Delivery Failed',
-                description: 'Failed to send to invalid@email.com',
-                time: '6 hours ago'
-            },
-            {
-                type: 'success',
-                title: 'Bulk Email Sent',
-                description: 'Course update notification to 45 students',
-                time: '1 day ago'
-            }
-        ];
-        
-        this.renderEmailActivity();
+    async loadEmailActivity() {
+        try {
+            const response = await fetch(`${window.API_BASE || ''}/api/activities`);
+            if (!response.ok) throw new Error('Unable to load activities');
+            const data = await response.json();
+            this.emailActivity = data.activities || [];
+            this.renderEmailActivity();
+        } catch (error) {
+            console.error('Error loading activity feed:', error);
+            this.emailActivity = [];
+            this.renderEmailActivity();
+        }
     }
     
     renderEmailActivity() {
@@ -302,8 +284,8 @@ class NotificationManager {
             activityList.innerHTML = `
                 <div class="empty-activity">
                     <i class="fas fa-inbox"></i>
-                    <h4>No email activity yet</h4>
-                    <p>Email activities will appear here once you start sending notifications</p>
+                    <h4>No activity yet</h4>
+                    <p>Payments, certificates, enquiry conversions, and fee reminders will appear here.</p>
                 </div>
             `;
             return;
@@ -312,12 +294,12 @@ class NotificationManager {
         activityList.innerHTML = this.emailActivity.map(activity => `
             <div class="activity-item">
                 <div class="activity-icon-wrapper ${activity.type}">
-                    <i class="fas ${activity.type === 'success' ? 'fa-check' : 'fa-exclamation-triangle'}"></i>
+                    <i class="fas ${activity.type === 'payment' ? 'fa-money-bill-wave' : activity.type === 'certificate' ? 'fa-certificate' : 'fa-user-check'}"></i>
                 </div>
                 <div class="activity-content">
                     <div class="activity-title">${activity.title}</div>
                     <div class="activity-description">${activity.description}</div>
-                    <div class="activity-time">${activity.time}</div>
+                    <div class="activity-time">${new Date(activity.createdAt).toLocaleString()}</div>
                 </div>
             </div>
         `).join('');

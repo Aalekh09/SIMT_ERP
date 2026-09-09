@@ -74,6 +74,16 @@ public class StudentService {
     }
 
     public Student saveStudent(Student student) {
+        if (student.getPhoneNumber() == null || student.getPhoneNumber().trim().isEmpty()) {
+            throw new IllegalArgumentException("Student phone number is required");
+        }
+        boolean duplicatePhone = student.getId() == null
+                ? studentRepository.existsByPhoneNumber(student.getPhoneNumber().trim())
+                : studentRepository.existsByPhoneNumberAndIdNot(student.getPhoneNumber().trim(), student.getId());
+        if (duplicatePhone) throw new IllegalArgumentException("A student with this phone number already exists");
+        if (student.getTotalCourseFee() != null && student.getTotalCourseFee().signum() < 0) {
+            throw new IllegalArgumentException("Total course fee cannot be negative");
+        }
         // Ensure payment fields are properly initialized
         if (student.getPaidAmount() == null) {
             student.setPaidAmount(new java.math.BigDecimal("0.00"));
@@ -207,6 +217,9 @@ public class StudentService {
         student.setAddress(studentDetails.getAddress());
         student.setCourses(studentDetails.getCourses());
         student.setCourseDuration(studentDetails.getCourseDuration());
+        if (studentDetails.getTotalCourseFee() != null && studentDetails.getTotalCourseFee().compareTo(student.getPaidAmount() == null ? java.math.BigDecimal.ZERO : student.getPaidAmount()) < 0) {
+            throw new IllegalArgumentException("Total course fee cannot be lower than the amount already paid");
+        }
         student.setTotalCourseFee(studentDetails.getTotalCourseFee());
         // Editing profile/course details must not erase the student's payment history.
         // saveStudent recalculates the remaining amount from the preserved paid amount.
