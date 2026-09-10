@@ -107,8 +107,18 @@
             menuToggle.className = 'mobile-menu-toggle shared-mobile-menu-toggle';
             menuToggle.setAttribute('aria-label', 'Open navigation menu');
             menuToggle.setAttribute('aria-expanded', 'false');
+            menuToggle.dataset.sharedMenu = 'true';
+            sidePanel.id ||= 'sidePanel';
+            menuToggle.setAttribute('aria-controls', sidePanel.id);
             menuToggle.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
-            document.body.appendChild(menuToggle);
+            const topbar = document.createElement('div');
+            topbar.className = 'mobile-topbar';
+            menuToggle.classList.remove('shared-mobile-menu-toggle');
+            topbar.appendChild(menuToggle);
+            const brand = document.createElement('span');
+            brand.textContent = 'Saha ERP';
+            topbar.appendChild(brand);
+            (document.querySelector('.content-panel, .main-content, .content-area') || document.body).prepend(topbar);
 
             const closeMenu = () => {
                 sidePanel.classList.remove('mobile-active');
@@ -125,7 +135,7 @@
                 menuToggle.setAttribute('aria-expanded', String(opening));
             });
             overlay.addEventListener('click', closeMenu);
-            sidePanel.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+            sidePanel.querySelectorAll('a, button[data-tab]').forEach(link => link.addEventListener('click', closeMenu));
             document.addEventListener('keydown', event => {
                 if (event.key === 'Escape') closeMenu();
             });

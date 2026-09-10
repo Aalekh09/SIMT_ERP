@@ -10847,3 +10847,67 @@ a.tab-btn {
     .corporate-id-card { width: 100%; transform: none; }
     .teacher-fee-stats { width: 100%; }
 }
+
+/* Final screen-only overrides: keep legacy desktop and print layouts intact. */
+@media screen and (max-width: 1024px) {
+    .mobile-topbar { position: sticky; top: 0; z-index: 900; gap: 12px; margin-bottom: 12px; }
+    .mobile-topbar .mobile-menu-toggle { flex: 0 0 44px; }
+    .mobile-topbar > span { margin-left: auto; font-weight: 600; }
+    .side-panel { visibility: hidden; pointer-events: none; }
+    .side-panel.mobile-active, .side-panel.mobile-open, .side-panel.active, .side-panel.open {
+        visibility: visible; pointer-events: auto; transform: translateX(0);
+    }
+    .side-panel .tab-btn span { display: inline; }
+}
+
+@media screen and (max-width: 768px) {
+    .content-panel > *, .panel-content > *, .panel-actions, .search-container,
+    .form-group, .filter-controls, .page-titlebar-left { min-width: 0; max-width: 100%; }
+    .panel-content { padding: 12px; }
+    .panel-actions, .search-container { width: 100%; }
+    .page-titlebar { flex-wrap: wrap; gap: 12px; padding: 14px; }
+    .page-titlebar-right { margin-left: auto; }
+    .erp-filterbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .erp-filterbar .status-tabs { width: 100%; display: flex; min-width: 0; }
+    .status-tabs .status-tab { flex: 1; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+    .erp-filterbar select { flex: 1 1 140px; width: 100%; min-width: 0; }
+    .list-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .list-stats .stat-card { min-height: 0; padding: 14px 10px; gap: 10px; flex-direction: column; }
+    .list-stats .stat-info h3 { margin: 0 0 4px; font-size: 22px; }
+    .list-stats .stat-info p { margin: 0; font-size: 12px; line-height: 1.4; }
+    .list-stats .stat-icon { width: 36px; height: 36px; font-size: 16px; margin: 0; }
+    .table-container, .table-responsive, .table-wrapper { width: 100%; margin-inline: 0; max-height: none; }
+    table .action-buttons, table .table-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    table .action-buttons > button, table .action-buttons > a { width: auto; min-width: 44px; min-height: 44px; }
+    table th, table td { position: static; }
+    .modal, .dialog, .popup { z-index: 1300; }
+    .modal-body, .modal-header, .modal-footer { padding: 14px; min-width: 0; }
+    .modal-header, .modal-footer { flex-wrap: wrap; gap: 8px; }
+    .form-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+    /* Student rows become readable cards with every field and action available. */
+    #studentsTable { display: block; width: 100% !important; min-width: 0; table-layout: auto; }
+    #studentsTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #studentsTable tbody { display: grid; gap: 12px; width: 100%; }
+    #studentsTable tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-color); overflow: hidden; }
+    #studentsTable tbody td { display: block; width: auto !important; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; border: 0; padding: 10px 12px !important; text-align: left; }
+    #studentsTable tbody td + td { border-top: 1px solid var(--border-color); }
+    #studentsTable tbody td:not([colspan])::before { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+    #studentsTable td:nth-child(1)::before { content: 'Student'; }
+    #studentsTable td:nth-child(2)::before { content: 'Date of joining'; }
+    #studentsTable td:nth-child(3)::before { content: 'Contact'; }
+    #studentsTable td:nth-child(4)::before { content: 'Course'; }
+    #studentsTable td:nth-child(5)::before { content: 'Fees'; }
+    #studentsTable td:nth-child(6)::before { content: 'Actions'; }
+    #studentsTable .action-buttons { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    #studentsTable .action-buttons .btn-icon-action { width: 44px; height: 44px; padding: 0; font-size: 16px; }
+    #studentsTable .complete-status { min-height: 44px; padding: 8px 10px; }
+    #studentsTable .student-info, #studentsTable .student-details,
+    #studentsTable .contact-info, #studentsTable .contact-item,
+    #studentsTable .course-info, #studentsTable .fee-status { min-width: 0; max-width: 100%; }
+    #studentsTable .student-name, #studentsTable .student-father,
+    #studentsTable .contact-item span { white-space: normal; overflow-wrap: anywhere; }
+    #studentsTable .student-avatar { flex-shrink: 0; }
+    #studentsTable .action-btn-separator { display: none; }
+    #enquiriesTable .mobile-hide { display: table-cell; }
+}

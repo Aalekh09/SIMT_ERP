@@ -289,7 +289,7 @@ function initializeMobileMenu() {
     const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
     const sidePanel = document.querySelector('.side-panel');
     
-    if (mobileMenuToggle && mobileMenuOverlay && sidePanel) {
+    if (mobileMenuToggle && mobileMenuOverlay && sidePanel && !mobileMenuToggle.dataset.sharedMenu) {
         // Toggle mobile menu
         mobileMenuToggle.addEventListener('click', function() {
             sidePanel.classList.toggle('mobile-active');

@@ -57,7 +57,7 @@ class IssuedCertificatesManager {
         const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
         const sidePanel = document.getElementById('sidePanel');
 
-        if (mobileMenuToggle && mobileMenuOverlay && sidePanel) {
+        if (mobileMenuToggle && mobileMenuOverlay && sidePanel && !mobileMenuToggle.dataset.sharedMenu) {
             mobileMenuToggle.addEventListener('click', function() {
                 sidePanel.classList.toggle('mobile-open');
                 mobileMenuOverlay.classList.toggle('active');
