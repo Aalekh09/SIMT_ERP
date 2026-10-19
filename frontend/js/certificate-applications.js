@@ -90,9 +90,20 @@ async function openHardcopyGeneration(application) {
     const button = document.querySelector(`[data-action="generate"][data-application-id="${application.id}"]`);
     if (button) button.disabled = true;
     try {
-        const response = await fetch(`${applicationsEndpoint}/${application.id}`);
-        const details = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(details.message || 'Unable to load the application.');
+        const [response, documentsResponse] = await Promise.all([
+            fetch(`${applicationsEndpoint}/${application.id}`),
+            fetch(`${applicationsEndpoint}/${application.id}/documents`)
+        ]);
+        const [details, documents] = await Promise.all([
+            response.json().catch(() => ({})),
+            documentsResponse.json().catch(() => ({}))
+        ]);
+        if (!response.ok || !documentsResponse.ok) {
+            throw new Error(details.message || documents.message || 'Unable to load the application photo.');
+        }
+        if (typeof documents.photoData !== 'string' || !/^data:image\/(?:jpeg|png);base64,/i.test(documents.photoData)) {
+            throw new Error('The applicant photo is missing or invalid. Please ask the student to upload the photo again.');
+        }
         sessionStorage.setItem('certificatePreFillData', JSON.stringify({
             certificateApplicationId: details.id,
             registration: details.studentCode || String(details.studentId),
@@ -102,7 +113,8 @@ async function openHardcopyGeneration(application) {
             mothersname: details.mothersName,
             dob: dateForInput(details.dateOfBirth),
             certificate: details.course || '',
-            duration: details.courseDuration || ''
+            duration: details.courseDuration || '',
+            photoData: documents.photoData
         }));
         window.location.href = 'hardcopy-certificate.html';
     } catch (error) {

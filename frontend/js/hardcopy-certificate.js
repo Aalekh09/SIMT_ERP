@@ -17,10 +17,15 @@ async function checkAndPreFillForm() {
             console.log('Pre-fill data found:', data);
             if (data.certificateApplicationId) {
                 certificateApplicationId = data.certificateApplicationId;
-                const photoResponse = await fetch(`${window.API_BASE || ''}/api/admin/certificate-applications/${certificateApplicationId}/photo`);
-                if (!photoResponse.ok) throw new Error('Unable to load the certificate applicant photo.');
-                certificateApplicationPhotoData = await photoResponse.text();
-                if (!certificateApplicationPhotoData) throw new Error('The certificate applicant photo is missing.');
+                certificateApplicationPhotoData = data.photoData || null;
+                if (!isSupportedPhotoData(certificateApplicationPhotoData)) {
+                    const photoResponse = await fetch(`${window.API_BASE || ''}/api/admin/certificate-applications/${certificateApplicationId}/photo`);
+                    if (!photoResponse.ok) throw new Error('Unable to load the certificate applicant photo.');
+                    certificateApplicationPhotoData = (await photoResponse.text()).trim();
+                }
+                if (!isSupportedPhotoData(certificateApplicationPhotoData)) {
+                    throw new Error('The certificate applicant photo is missing or invalid. Please return to Pending Certificate and try again.');
+                }
             }
             
             // Pre-fill the form fields
@@ -80,6 +85,10 @@ function setCertificateCourseValue(course) {
         select.add(new Option(course, course));
     }
     select.value = course;
+}
+
+function isSupportedPhotoData(photoData) {
+    return typeof photoData === 'string' && /^data:image\/(?:jpeg|png);base64,/i.test(photoData);
 }
 
 // Function to show pre-fill notification
@@ -1164,9 +1173,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     reader.readAsDataURL(photoFile);
                 })
                 : (editingCertificatePhotoData || certificateApplicationPhotoData);
+            const isApplicationGeneration = Boolean(certificateApplicationId);
+            if (isApplicationGeneration && !isSupportedPhotoData(data.photoData)) {
+                alert('The applicant photo is not available. Please return to Pending Certificate and try again; no certificate was generated.');
+                return;
+            }
             const wasEditing = Boolean(editingCertificateId);
             const certificateId = await saveCertificateToBackend(data, editingCertificateId);
             if (!certificateId) throw new Error('Certificate could not be saved');
+            data.certificateId = certificateId;
+            const pdfBlob = await generateCertificatePDF(data, data.photoData);
+            lastGeneratedPDF = pdfBlob;
+            await uploadCertificatePdf(certificateId, data, pdfBlob);
             if (certificateApplicationId) {
                 const applicationResponse = await fetch(
                     `${window.API_BASE || ''}/api/admin/certificate-applications/${certificateApplicationId}/generated`,
@@ -1183,9 +1201,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 certificateApplicationId = null;
                 certificateApplicationPhotoData = null;
             }
-            data.certificateId = certificateId;
-            const pdfBlob = await generateCertificatePDF(data, data.photoData);
-            lastGeneratedPDF = pdfBlob;
             
             // Save PDF file immediately
             const link = document.createElement('a');
@@ -1197,7 +1212,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             URL.revokeObjectURL(link.href);
             console.log('PDF saved successfully');
             
-            await uploadCertificatePdf(certificateId, data, pdfBlob);
             editingCertificateId = null;
             
             // Refresh the certificate table to show the new certificate
