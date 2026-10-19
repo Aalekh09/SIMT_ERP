@@ -138,6 +138,12 @@ public class CertificateService {
             existingCertificate.setFathersName(certificateDetails.getFathersName());
             existingCertificate.setMothersName(certificateDetails.getMothersName());
             existingCertificate.setDateOfBirth(certificateDetails.getDateOfBirth());
+            if (certificateDetails.getSubjectRowsJson() != null) {
+                existingCertificate.setSubjectRowsJson(certificateDetails.getSubjectRowsJson());
+            }
+            if (certificateDetails.getPhotoData() != null) {
+                existingCertificate.setPhotoData(certificateDetails.getPhotoData());
+            }
             
             return certificateRepository.save(existingCertificate);
         }

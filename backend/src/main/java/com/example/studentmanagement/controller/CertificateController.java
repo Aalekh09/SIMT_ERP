@@ -49,6 +49,17 @@ public class CertificateController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<String> getCertificatePhoto(@PathVariable Long id) {
+        return certificateService.getCertificateById(id)
+                .map(Certificate::getPhotoData)
+                .filter(photoData -> photoData != null && !photoData.isBlank())
+                .map(photoData -> ResponseEntity.ok()
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .body(photoData))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/verify/{id}")
     public ResponseEntity<java.util.Map<String, Object>> verifyCertificate(@PathVariable Long id) {
         return certificateService.getCertificateById(id).map(certificate -> {

@@ -29,7 +29,7 @@ function checkAndPreFillForm() {
                 if (data.IssueSession) document.getElementById('IssueSession').value = data.IssueSession;
                 if (data.duration) document.getElementById('duration').value = data.duration;
                 if (data.performance) document.getElementById('performance').value = data.performance;
-                if (data.certificate) document.getElementById('certificate').value = data.certificate.toUpperCase();
+                if (data.certificate) document.getElementById('certificate').value = data.certificate;
                 if (data.Grade) document.getElementById('Grade').value = data.Grade;
                 
                 // Issue Information
@@ -137,6 +137,8 @@ function testCertificateDetails() {
 
 // Global variable to store the last generated PDF
 let lastGeneratedPDF = null;
+let editingCertificateId = null;
+let editingCertificatePhotoData = null;
 
 // Reusable function to generate PDF from certificate data
 async function generateCertificatePDF(data, photoFile = null) {
@@ -170,13 +172,16 @@ async function generateCertificatePDF(data, photoFile = null) {
         const watermarkDataUrl = watermarkCanvas.toDataURL('image/png');
         
         // Photo
-        let photoDataUrl = watermarkDataUrl;
+        let photoDataUrl = typeof photoFile === 'string' ? photoFile : watermarkDataUrl;
         if (photoFile) {
-            photoDataUrl = await new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = e => resolve(e.target.result);
-                reader.readAsDataURL(photoFile);
-            });
+            if (typeof photoFile !== 'string') {
+                photoDataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(reader.error || new Error('Unable to read the student photo'));
+                    reader.readAsDataURL(photoFile);
+                });
+            }
         }
         
         // Generate PDF
@@ -186,7 +191,8 @@ async function generateCertificatePDF(data, photoFile = null) {
         // Add images
         doc.addImage(barcodeDataUrl, 'PNG', 450, 70, 85, 14);
         doc.addImage(qrDataUrl, 'JPEG', 80, 100, 85, 80);
-        doc.addImage(photoDataUrl, "JPEG", 450, 100, 85, 70);
+        const photoFormat = photoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+        doc.addImage(photoDataUrl, photoFormat, 450, 100, 85, 70);
         
         // Add text fields
         doc.setFontSize(14);
@@ -269,6 +275,11 @@ async function generateCertificatePDF(data, photoFile = null) {
 
 // Function to convert backend certificate data to frontend format
 function convertCertificateDataToFormData(certificate) {
+    let rows = [];
+    if (certificate.subjectRowsJson) {
+        rows = JSON.parse(certificate.subjectRowsJson);
+        if (!Array.isArray(rows)) throw new Error('Stored certificate subject rows are invalid');
+    }
     return {
         name: certificate.studentName || '',
         fathersname: certificate.fathersName || '',
@@ -285,8 +296,27 @@ function convertCertificateDataToFormData(certificate) {
         IssueDay: certificate.issueDay || new Date().getDate(),
         IssueMonth: certificate.issueMonth || new Date().toLocaleString('default', { month: 'long' }),
         IssueYear: certificate.issueYear || new Date().getFullYear(),
-        rows: [] // Subjects are not stored in backend, so empty array
+        rows
     };
+}
+
+async function loadCertificatePhoto(certificateId) {
+    const response = await fetch(`${window.API_BASE || ''}/api/certificates/${certificateId}/photo`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Failed to fetch the saved certificate photo');
+    return response.text();
+}
+
+function updatePhotoPreview(photoData) {
+    const photoPreview = document.getElementById('photoPreview');
+    if (!photoPreview) return;
+    if (photoData) {
+        photoPreview.src = photoData;
+        photoPreview.style.display = 'block';
+    } else {
+        photoPreview.removeAttribute('src');
+        photoPreview.style.display = 'none';
+    }
 }
 
 // Function to show certificate details panel
@@ -597,7 +627,8 @@ async function viewCertificateFromTable(certificateId) {
         // Fallback: If PDF not found, regenerate it
         console.log('PDF not found on server, regenerating...');
         const formData = convertCertificateDataToFormData(certificate);
-        const pdfBlob = await generateCertificatePDF(formData);
+        formData.photoData = await loadCertificatePhoto(certificateId);
+        const pdfBlob = await generateCertificatePDF(formData, formData.photoData);
         lastGeneratedPDF = pdfBlob;
         const pdfUrl = URL.createObjectURL(pdfBlob);
         window.open(pdfUrl, '_blank');
@@ -640,7 +671,8 @@ async function downloadCertificateFromTable(certificateId) {
         // Fallback: If PDF not found, regenerate it
         console.log('PDF not found on server, regenerating...');
         const formData = convertCertificateDataToFormData(certificate);
-        const pdfBlob = await generateCertificatePDF(formData);
+        formData.photoData = await loadCertificatePhoto(certificateId);
+        const pdfBlob = await generateCertificatePDF(formData, formData.photoData);
         lastGeneratedPDF = pdfBlob;
         
         // Download PDF
@@ -669,25 +701,33 @@ async function editCertificateFromTable(certificateId) {
         
         // Convert to form data format
         const formData = convertCertificateDataToFormData(certificate);
+        const photoData = await loadCertificatePhoto(certificateId);
         
         // Populate form with certificate data
         const form = document.getElementById('certificateForm');
         if (form) {
-            if (formData.registration) document.getElementById('registration').value = formData.registration;
-            if (formData.name) document.getElementById('name').value = formData.name.toUpperCase();
-            if (formData.fathersname) document.getElementById('fathersname').value = formData.fathersname.toUpperCase();
-            if (formData.mothersname) document.getElementById('mothersname').value = formData.mothersname.toUpperCase();
-            if (formData.dob) document.getElementById('dob').value = formData.dob;
-            if (formData.rollno) document.getElementById('rollno').value = formData.rollno;
-            if (formData.erollno) document.getElementById('erollno').value = formData.erollno;
-            if (formData.IssueSession) document.getElementById('IssueSession').value = formData.IssueSession;
-            if (formData.duration) document.getElementById('duration').value = formData.duration;
-            if (formData.performance) document.getElementById('performance').value = formData.performance;
-            if (formData.certificate) document.getElementById('certificate').value = formData.certificate.toUpperCase();
-            if (formData.Grade) document.getElementById('Grade').value = formData.Grade;
-            if (formData.IssueDay) document.getElementById('IssueDay').value = formData.IssueDay;
-            if (formData.IssueMonth) document.getElementById('IssueMonth').value = formData.IssueMonth;
-            if (formData.IssueYear) document.getElementById('IssueYear').value = formData.IssueYear;
+            editingCertificateId = certificateId;
+            editingCertificatePhotoData = photoData;
+            document.getElementById('photo').value = '';
+            document.getElementById('registration').value = formData.registration;
+            document.getElementById('name').value = formData.name.toUpperCase();
+            document.getElementById('fathersname').value = formData.fathersname.toUpperCase();
+            document.getElementById('mothersname').value = formData.mothersname.toUpperCase();
+            document.getElementById('dob').value = formData.dob;
+            document.getElementById('rollno').value = formData.rollno;
+            document.getElementById('erollno').value = formData.erollno;
+            document.getElementById('IssueSession').value = formData.IssueSession;
+            document.getElementById('duration').value = formData.duration;
+            document.getElementById('performance').value = formData.performance;
+            document.getElementById('certificate').value = formData.certificate;
+            document.getElementById('Grade').value = formData.Grade;
+            document.getElementById('IssueDay').value = formData.IssueDay;
+            document.getElementById('IssueMonth').value = formData.IssueMonth;
+            document.getElementById('IssueYear').value = formData.IssueYear;
+            if (window.populateCertificateSubjects) window.populateCertificateSubjects(formData.rows);
+            const fileInputLabel = document.querySelector('.file-input-label');
+            if (fileInputLabel) fileInputLabel.textContent = photoData ? 'Saved photo loaded' : 'Choose Photo';
+            updatePhotoPreview(photoData);
             
             // Scroll to form
             form.scrollIntoView({ behavior: 'smooth' });
@@ -800,7 +840,7 @@ function showCertificateNotification(message, type = 'success') {
 window.showCertificateNotification = showCertificateNotification;
 
 // Function to save certificate to backend
-async function saveCertificateToBackend(data, pdfBlob) {
+async function saveCertificateToBackend(data, existingCertificateId = null) {
     try {
         const certificateData = {
             type: data.certificate || "Certificate",
@@ -822,13 +862,15 @@ async function saveCertificateToBackend(data, pdfBlob) {
             issueYear: data.IssueYear ? parseInt(data.IssueYear) : null,
             fathersName: data.fathersname,
             mothersName: data.mothersname,
-            dateOfBirth: data.dob
+            dateOfBirth: data.dob,
+            subjectRowsJson: JSON.stringify(data.rows || []),
+            photoData: data.photoData || null
         };
         
         console.log('Sending certificate data to backend:', certificateData);
         
-        const response = await fetch(`${window.API_BASE || ''}/api/certificates`, {
-            method: 'POST',
+        const response = await fetch(`${window.API_BASE || ''}/api/certificates${existingCertificateId ? `/${existingCertificateId}` : ''}`, {
+            method: existingCertificateId ? 'PUT' : 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
@@ -841,28 +883,6 @@ async function saveCertificateToBackend(data, pdfBlob) {
         if (response.ok) {
             const savedCertificate = await response.json();
             console.log('Certificate saved successfully:', savedCertificate);
-            
-            // Upload PDF file if provided
-            if (pdfBlob && savedCertificate.id) {
-                try {
-                    const formData = new FormData();
-                    formData.append('pdf', pdfBlob, `certificate_${data.registration}.pdf`);
-                    
-                    const uploadResponse = await fetch(`${window.API_BASE || ''}/api/certificates/${savedCertificate.id}/upload-pdf`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    
-                    if (uploadResponse.ok) {
-                        console.log('PDF uploaded successfully');
-                    } else {
-                        console.error('Failed to upload PDF:', await uploadResponse.text());
-                    }
-                } catch (uploadError) {
-                    console.error('Error uploading PDF:', uploadError);
-                }
-            }
-            
             return savedCertificate.id;
         } else {
             const errorText = await response.text();
@@ -909,11 +929,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td><input type="number" name="theory${subjectCount}" placeholder="Theory" min="0" max="30" required class="marks-input"></td>
             <td><input type="number" name="practical${subjectCount}" placeholder="Practical" min="0" max="70" required class="marks-input"></td>
             <td><input type="number" name="obtained${subjectCount}" placeholder="Obtained" min="0" max="100" required readonly style="background:#e9ecef;"></td>
-            <td><button type="button" onclick="this.closest('tr').remove(); subjectCount--;">Remove</button></td>
+            <td><button type="button" onclick="removeCertificateSubjectRow(this)">Remove</button></td>
         `;
         subjectsArea.appendChild(tr);
         subjectCount++;
     }
+
+    window.removeCertificateSubjectRow = function(button) {
+        button.closest('tr').remove();
+        Array.from(subjectsArea.querySelectorAll('tr')).forEach((row, index) => {
+            row.querySelector('[name^="subject"]').name = `subject${index}`;
+            row.querySelector('[name^="theory"]').name = `theory${index}`;
+            row.querySelector('[name^="practical"]').name = `practical${index}`;
+            row.querySelector('[name^="obtained"]').name = `obtained${index}`;
+        });
+        subjectCount = subjectsArea.querySelectorAll('tr').length;
+    };
+
+    window.populateCertificateSubjects = function(rows) {
+        subjectsArea.replaceChildren();
+        subjectCount = 0;
+        rows.forEach(row => {
+            addSubjectRow();
+            const index = subjectCount - 1;
+            subjectsArea.querySelector(`[name="subject${index}"]`).value = row.subject || '';
+            subjectsArea.querySelector(`[name="theory${index}"]`).value = row.theory || '';
+            subjectsArea.querySelector(`[name="practical${index}"]`).value = row.practical || '';
+            subjectsArea.querySelector(`[name="obtained${index}"]`).value = row.obtained || '';
+        });
+        if (rows.length === 0) addSubjectRow();
+    };
 
     // Add event listener to the table body for delegation
     subjectsArea.addEventListener('input', function(e) {
@@ -946,6 +991,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (fileInput && fileInputLabel) {
         fileInput.addEventListener('change', function() {
             fileInputLabel.textContent = this.files[0] ? this.files[0].name : 'Choose File';
+            if (this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = () => updatePhotoPreview(reader.result);
+                reader.onerror = () => console.error('Unable to preview the selected student photo:', reader.error);
+                reader.readAsDataURL(this.files[0]);
+            } else {
+                updatePhotoPreview(editingCertificatePhotoData);
+            }
         });
     }
 
@@ -1070,10 +1123,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Save first so the generated PDF's QR code contains the actual certificate ID.
             const photoInput = form['photo'];
             const photoFile = photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
-            const certificateId = await saveCertificateToBackend(data, null);
+            data.photoData = photoFile
+                ? await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(reader.error || new Error('Unable to read the student photo'));
+                    reader.readAsDataURL(photoFile);
+                })
+                : editingCertificatePhotoData;
+            const wasEditing = Boolean(editingCertificateId);
+            const certificateId = await saveCertificateToBackend(data, editingCertificateId);
             if (!certificateId) throw new Error('Certificate could not be saved');
             data.certificateId = certificateId;
-            const pdfBlob = await generateCertificatePDF(data, photoFile);
+            const pdfBlob = await generateCertificatePDF(data, data.photoData);
             lastGeneratedPDF = pdfBlob;
             
             // Save PDF file immediately
@@ -1087,13 +1149,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.log('PDF saved successfully');
             
             await uploadCertificatePdf(certificateId, data, pdfBlob);
+            editingCertificateId = null;
             
             // Refresh the certificate table to show the new certificate
             await loadExistingCertificates();
             
             // Show success message
             if (certificateId) {
-                alert('Certificate generated and saved successfully!');
+                alert(wasEditing ? 'Certificate updated and saved successfully!' : 'Certificate generated and saved successfully!');
             } else {
                 alert('Certificate generated but failed to save to database. Please check the backend logs.');
             }

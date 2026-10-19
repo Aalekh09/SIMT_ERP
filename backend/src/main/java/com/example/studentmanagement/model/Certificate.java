@@ -1,6 +1,7 @@
 package com.example.studentmanagement.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDate;
 
 @Entity
@@ -74,6 +75,13 @@ public class Certificate {
 
     @Column(name = "pdf_file_path")
     private String pdfFilePath;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Column(name = "photo_data", columnDefinition = "TEXT")
+    private String photoData;
+
+    @Column(name = "subject_rows_json", columnDefinition = "TEXT")
+    private String subjectRowsJson;
 
     // Getters and Setters
     public Long getId() {
@@ -251,4 +259,20 @@ public class Certificate {
     public void setPdfFilePath(String pdfFilePath) {
         this.pdfFilePath = pdfFilePath;
     }
-} 
+
+    public String getPhotoData() {
+        return photoData;
+    }
+
+    public void setPhotoData(String photoData) {
+        this.photoData = photoData;
+    }
+
+    public String getSubjectRowsJson() {
+        return subjectRowsJson;
+    }
+
+    public void setSubjectRowsJson(String subjectRowsJson) {
+        this.subjectRowsJson = subjectRowsJson;
+    }
+}
