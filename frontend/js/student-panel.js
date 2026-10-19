@@ -23,6 +23,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderCard(card);
         renderCertificates(certificates);
         renderUpdates(announcements, reminders);
+        try {
+            const certificateApplication = await get('/api/student/me/certificate-application');
+            renderCertificateApplication(profile, fees, certificateApplication);
+        } catch (error) {
+            const status = document.getElementById('certificateApplicationStatus');
+            status.hidden = false;
+            status.className = 'form-message error';
+            status.textContent = error.message;
+            document.getElementById('certificateApplicationMessage').textContent =
+                'Certificate application status is temporarily unavailable.';
+            document.getElementById('certificateFeeBalance').textContent =
+                fees.pendingAmount === null || fees.pendingAmount === undefined
+                    ? 'Balance: not available'
+                    : `Balance: ${money(fees.pendingAmount)}`;
+        }
     } catch (error) {
         const box = document.getElementById('studentError');
         box.hidden = false;
@@ -96,6 +111,117 @@ function renderCertificates(data) {
     status.innerHTML = `<i class="fas ${data.courseCompleted ? 'fa-check-circle' : 'fa-hourglass-half'}"></i> ${data.courseCompleted ? 'Course completed' : 'Course currently in progress'}`;
     document.getElementById('certificateList').innerHTML = data.certificates.map(item =>
         `<div class="portal-list-item"><div><h3>${escapeHtml(safe(item.type))}</h3><p>Issued ${escapeHtml(safe(item.issueDate))}${item.grade ? ` · Grade ${escapeHtml(item.grade)}` : ''}</p></div><span class="item-badge success">${escapeHtml(safe(item.status))}</span></div>`).join('');
+}
+
+function renderCertificateApplication(profile, fees, data) {
+    const message = document.getElementById('certificateApplicationMessage');
+    const balance = Number(fees.pendingAmount);
+    document.getElementById('certificateFeeBalance').textContent =
+        fees.pendingAmount === null || fees.pendingAmount === undefined
+            ? 'Balance: not available'
+            : `Balance: ${money(fees.pendingAmount)}`;
+    message.textContent = data.message;
+
+    const form = document.getElementById('certificateApplicationForm');
+    const status = document.getElementById('certificateApplicationStatus');
+    const application = data.application;
+    if (application?.status === 'PENDING') {
+        status.hidden = false;
+        status.className = 'form-message success';
+        status.textContent = `Your application was submitted on ${new Date(application.submittedAt).toLocaleString('en-IN')} and is pending review.`;
+        return;
+    }
+    if (application?.status === 'CERTIFICATE_GENERATED') {
+        status.hidden = false;
+        status.className = 'form-message success';
+        status.textContent = `Your certificate was generated (CERT-${application.generatedCertificateId}).`;
+    }
+    if (!data.eligible || balance !== 0) return;
+
+    form.hidden = false;
+    form.elements.name.value = profile.name || '';
+    form.elements.fathersName.value = profile.fatherName || '';
+    form.elements.mothersName.value = profile.motherName || '';
+    form.elements.dateOfBirth.value = dateForInput(profile.dob);
+    form.elements.phoneNumber.value = profile.phoneNumber || '';
+
+    const photoInput = form.elements.photo;
+    photoInput.addEventListener('change', () => {
+        const file = photoInput.files[0];
+        const preview = document.getElementById('certificateApplicationPhotoPreview');
+        if (!file) {
+            preview.hidden = true;
+            preview.removeAttribute('src');
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            photoInput.value = '';
+            showCertificateApplicationMessage('Student photo must be 2 MB or smaller.', false);
+            preview.hidden = true;
+            preview.removeAttribute('src');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            preview.src = reader.result;
+            preview.hidden = false;
+        };
+        reader.onerror = () => showCertificateApplicationMessage('Unable to preview the selected photo.', false);
+        reader.readAsDataURL(file);
+    });
+
+    form.elements.marksheet.addEventListener('change', event => {
+        const file = event.target.files[0];
+        if (file && file.size > 4 * 1024 * 1024) {
+            event.target.value = '';
+            showCertificateApplicationMessage('10th marksheet must be 4 MB or smaller.', false);
+        }
+    });
+    form.addEventListener('submit', submitCertificateApplication);
+}
+
+function dateForInput(value) {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const match = value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    return match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+}
+
+async function submitCertificateApplication(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const body = new FormData(form);
+    const message = document.getElementById('certificateApplicationStatus');
+    message.hidden = false;
+    message.className = 'form-message';
+    message.textContent = 'Submitting your application…';
+    try {
+        const response = await fetch(`${window.API_BASE || ''}/api/student/me/certificate-application`, {
+            method: 'POST',
+            body
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Unable to submit the application.');
+        message.className = 'form-message success';
+        message.textContent = 'Your certificate application was submitted successfully and is pending review.';
+        form.hidden = true;
+        document.getElementById('certificateApplicationMessage').textContent = result.message;
+        form.reset();
+        const preview = document.getElementById('certificateApplicationPhotoPreview');
+        preview.hidden = true;
+        preview.removeAttribute('src');
+        preview.src = '';
+    } catch (error) {
+        message.className = 'form-message error';
+        message.textContent = error.message;
+    }
+}
+
+function showCertificateApplicationMessage(text, success) {
+    const message = document.getElementById('certificateApplicationStatus');
+    message.hidden = false;
+    message.className = `form-message ${success ? 'success' : 'error'}`;
+    message.textContent = text;
 }
 
 function renderUpdates(announcements, reminders) {

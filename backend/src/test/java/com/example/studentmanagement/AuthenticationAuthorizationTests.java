@@ -36,12 +36,18 @@ class AuthenticationAuthorizationTests {
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/student/me/profile").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/student/me/certificate-application").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/certificate-applications").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
 
         String studentToken = login("STU0001", "15-05-2005", "STUDENT");
         mockMvc.perform(get("/api/student/me/profile").header("Authorization", "Bearer " + studentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentId").value("STU0001"));
         mockMvc.perform(get("/api/students").header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/certificate-applications").header("Authorization", "Bearer " + studentToken))
                 .andExpect(status().isForbidden());
     }
 

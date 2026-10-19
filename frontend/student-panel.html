@@ -6,7 +6,7 @@
     <title>Student Portal - Saha Institute</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="css/student-panel.css?v=20260818-3">
+    <link rel="stylesheet" href="css/student-panel.css?v=20261019-1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body class="student-panel-page">
@@ -67,6 +67,27 @@
             <section id="certificates-panel" class="student-panel">
                 <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-award"></i></span><div><h2>Certificates & Completion</h2><p>Your course status and issued certificates</p></div></div>
                 <div id="completionStatus" class="completion-status">Loading completion status…</div>
+                <section class="certificate-application-card">
+                    <div class="certificate-application-heading">
+                        <div><h3>Apply for a Certificate</h3><p id="certificateApplicationMessage">Checking your fee balance…</p></div>
+                        <span id="certificateFeeBalance" class="item-badge">Balance: —</span>
+                    </div>
+                    <div id="certificateApplicationStatus" class="form-message" hidden></div>
+                    <form id="certificateApplicationForm" class="certificate-application-form" hidden>
+                        <div class="certificate-application-fields">
+                            <label>Student name<input type="text" name="name" required maxlength="150"></label>
+                            <label>Father's name<input type="text" name="fathersName" required maxlength="150"></label>
+                            <label>Mother's name<input type="text" name="mothersName" required maxlength="150"></label>
+                            <label>Date of birth<input type="date" name="dateOfBirth" required></label>
+                            <label>Phone number<input type="tel" name="phoneNumber" required maxlength="30" autocomplete="tel"></label>
+                            <label class="certificate-address-field">Address (enter manually)<textarea name="address" required rows="3" maxlength="1000"></textarea></label>
+                            <label>Student photo (JPG or PNG, max 2 MB)<input type="file" name="photo" accept="image/jpeg,image/png" required></label>
+                            <label>10th marksheet (PDF, JPG or PNG, max 4 MB)<input type="file" name="marksheet" accept="application/pdf,image/jpeg,image/png" required></label>
+                        </div>
+                        <img id="certificateApplicationPhotoPreview" class="certificate-application-photo-preview" alt="Selected student photo preview" hidden>
+                        <button type="submit" class="print-id-card"><i class="fas fa-paper-plane"></i> Submit Certificate Application</button>
+                    </form>
+                </section>
                 <div id="certificateList" class="portal-list"></div>
             </section>
 
@@ -95,6 +116,6 @@
     </div>
     <script src="api-config.js"></script>
     <script src="js/auth.js?v=20260818-3"></script>
-    <script src="js/student-panel.js?v=20260818-3"></script>
+    <script src="js/student-panel.js?v=20261019-1"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pending Certificate Applications - Saha ERP</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/certificate-applications.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="api-config.js"></script>
+    <script src="js/auth.js?v=20260818-3"></script>
+</head>
+<body>
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+    <div class="main-container">
+        <aside class="side-panel" id="sidePanel">
+            <div class="sidebar-brand"><div class="sidebar-brand-icon"><i class="fas fa-graduation-cap"></i></div><div class="sidebar-brand-text"><h2>Saha ERP</h2><span>Admin Panel</span></div></div>
+            <div class="admin-section"><div class="admin-header"><img src="./uploads/teachers/d.jpg" alt="Admin" class="admin-avatar"><div class="admin-info"><h3>Admin</h3><span class="admin-role">Administrator</span></div></div></div>
+            <div class="student-section">
+                <h4>Main</h4><a href="dashboard.html" class="tab-btn"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+                <h4>Students</h4><a href="index.html" class="tab-btn"><i class="fas fa-list"></i><span>List Students</span></a>
+                <a href="index.html#add-panel" class="tab-btn"><i class="fas fa-user-plus"></i><span>Add Student</span></a>
+                <a href="payments.html" class="tab-btn"><i class="fas fa-money-bill"></i><span>Payments</span></a>
+                <h4>Others</h4><a href="pages/reports.html" class="tab-btn"><i class="fas fa-chart-bar"></i><span>Reports</span></a>
+                <a href="enquiry.html" class="tab-btn"><i class="fas fa-question-circle"></i><span>Enquiries</span></a>
+                <a href="teacher-panel.html" class="tab-btn"><i class="fas fa-chalkboard-teacher"></i><span>Teacher Panel</span></a>
+                <a href="certificate.html" class="tab-btn"><i class="fas fa-certificate"></i><span>Certificates</span></a>
+                <a href="hardcopy-certificate.html" class="tab-btn"><i class="fas fa-file-alt"></i><span>Hardcopy Certificate</span></a>
+                <a href="certificate-applications.html" class="tab-btn active"><i class="fas fa-inbox"></i><span>Pending Certificate</span></a>
+            </div>
+            <div class="sidebar-footer"><a href="login.html" class="sidebar-logout"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></div>
+        </aside>
+        <main class="content-panel certificate-applications-page">
+            <header class="certificate-applications-header">
+                <div><p>Certificate Management</p><h1>Pending Certificate Applications</h1><span>Review student details and documents before generating hardcopy certificates.</span></div>
+                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </header>
+            <div id="applicationsMessage" class="applications-message" role="status">Loading pending applications…</div>
+            <div class="applications-table-wrap">
+                <table class="applications-table">
+                    <thead><tr><th>Student</th><th>Student ID</th><th>Course</th><th>Phone</th><th>Fee Balance</th><th>Submitted</th><th>Actions</th></tr></thead>
+                    <tbody id="applicationsTableBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <dialog id="applicationDetailsDialog" class="application-dialog">
+        <div class="application-dialog-header"><h2>Certificate Application</h2><button type="button" id="closeApplicationDialog" aria-label="Close">&times;</button></div>
+        <div id="applicationDetailsContent"></div>
+        <div class="application-dialog-actions"><button type="button" id="dialogGenerateCertificate" class="action-btn primary">Generate Hardcopy Certificate</button></div>
+    </dialog>
+    <script src="js/certificate-applications.js"></script>
+</body>
+</html>

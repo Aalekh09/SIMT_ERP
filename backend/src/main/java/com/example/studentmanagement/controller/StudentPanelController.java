@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.ResponseEntity;
 
 import com.example.studentmanagement.model.Payment;
@@ -22,6 +24,7 @@ import com.example.studentmanagement.repository.AnnouncementRepository;
 import com.example.studentmanagement.security.AuthenticatedUser;
 import com.example.studentmanagement.security.JwtService;
 import com.example.studentmanagement.service.AuthenticationService;
+import com.example.studentmanagement.service.CertificateApplicationService;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -33,16 +36,19 @@ public class StudentPanelController {
     private final AnnouncementRepository announcementRepository;
     private final AuthenticationService authenticationService;
     private final JwtService jwtService;
+    private final CertificateApplicationService certificateApplicationService;
 
     public StudentPanelController(StudentRepository studentRepository, PaymentRepository paymentRepository,
             CertificateRepository certificateRepository, AnnouncementRepository announcementRepository,
-            AuthenticationService authenticationService, JwtService jwtService) {
+            AuthenticationService authenticationService, JwtService jwtService,
+            CertificateApplicationService certificateApplicationService) {
         this.studentRepository = studentRepository;
         this.paymentRepository = paymentRepository;
         this.certificateRepository = certificateRepository;
         this.announcementRepository = announcementRepository;
         this.authenticationService = authenticationService;
         this.jwtService = jwtService;
+        this.certificateApplicationService = certificateApplicationService;
     }
 
     @GetMapping("/profile")
@@ -87,6 +93,29 @@ public class StudentPanelController {
         certificateRepository.findByRollNumber(studentCode).forEach(item -> unique.put(item.getId(), item));
         List<CertificateView> items = unique.values().stream().map(CertificateView::from).toList();
         return Map.of("courseCompleted", Boolean.TRUE.equals(student.getCompleted()), "certificates", items);
+    }
+
+    @GetMapping("/certificate-application")
+    public CertificateApplicationService.StudentApplicationStatus certificateApplicationStatus(
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return certificateApplicationService.getStudentStatus(currentStudent(user));
+    }
+
+    @PostMapping(value = "/certificate-application", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<CertificateApplicationService.StudentApplicationStatus> submitCertificateApplication(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam("name") String name,
+            @RequestParam("fathersName") String fathersName,
+            @RequestParam("mothersName") String mothersName,
+            @RequestParam("dateOfBirth") String dateOfBirth,
+            @RequestParam("phoneNumber") String phoneNumber,
+            @RequestParam("address") String address,
+            @RequestParam("photo") MultipartFile photo,
+            @RequestParam("marksheet") MultipartFile marksheet) {
+        certificateApplicationService.submit(currentStudent(user), name, fathersName, mothersName,
+                dateOfBirth, phoneNumber, address, photo, marksheet);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(certificateApplicationService.getStudentStatus(currentStudent(user)));
     }
 
     @GetMapping("/announcements")

@@ -94,6 +94,10 @@
                         <i class="fas fa-file-alt"></i>
                         <span>Hardcopy Certificate</span>
                     </a>
+                    <a href="certificate-applications.html" class="tab-btn">
+                        <i class="fas fa-inbox"></i>
+                        <span>Pending Certificate</span>
+                    </a>
                 </div>
             </div>
             <div class="sidebar-footer">
@@ -318,7 +322,7 @@
                                                     <small>JPG, PNG (Max 2MB)</small>
                                                 </div>
                                             </div>
-                                            <img id="photoPreview" alt="Student photo preview" style="display:none;max-width:120px;max-height:120px;margin-top:8px;object-fit:cover;border-radius:4px;">
+                                            <img id="photoPreview" alt="Student photo preview" style="display:none;max-width:120px;max-height:120px;margin-top:8px;object-fit:cover;border-radius:4px;cursor:pointer;">
                                         </div>
                             </div>
                         </div>
@@ -481,6 +485,10 @@
             </div>
         </div>
     </div>
+    <dialog id="photoPreviewDialog" style="border:0;border-radius:12px;padding:18px;max-width:90vw;">
+        <button type="button" id="closePhotoPreviewDialog" style="float:right;">Close</button>
+        <img id="photoPreviewDialogImage" alt="Student photo" style="display:block;max-width:70vw;max-height:75vh;object-fit:contain;">
+    </dialog>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         // Mobile menu functionality

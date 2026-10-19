@@ -3,8 +3,11 @@ function titleCase(str) {
     return str.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
 }
 
+let certificateApplicationId = null;
+let certificateApplicationPhotoData = null;
+
 // Function to check for pre-fill data and populate the form
-function checkAndPreFillForm() {
+async function checkAndPreFillForm() {
     console.log('Checking for pre-fill data...');
     
     const preFillData = sessionStorage.getItem('certificatePreFillData');
@@ -12,6 +15,13 @@ function checkAndPreFillForm() {
         try {
             const data = JSON.parse(preFillData);
             console.log('Pre-fill data found:', data);
+            if (data.certificateApplicationId) {
+                certificateApplicationId = data.certificateApplicationId;
+                const photoResponse = await fetch(`${window.API_BASE || ''}/api/admin/certificate-applications/${certificateApplicationId}/photo`);
+                if (!photoResponse.ok) throw new Error('Unable to load the certificate applicant photo.');
+                certificateApplicationPhotoData = await photoResponse.text();
+                if (!certificateApplicationPhotoData) throw new Error('The certificate applicant photo is missing.');
+            }
             
             // Pre-fill the form fields
             const form = document.getElementById('certificateForm');
@@ -29,13 +39,18 @@ function checkAndPreFillForm() {
                 if (data.IssueSession) document.getElementById('IssueSession').value = data.IssueSession;
                 if (data.duration) document.getElementById('duration').value = data.duration;
                 if (data.performance) document.getElementById('performance').value = data.performance;
-                if (data.certificate) document.getElementById('certificate').value = data.certificate;
+                if (data.certificate) setCertificateCourseValue(data.certificate);
                 if (data.Grade) document.getElementById('Grade').value = data.Grade;
                 
                 // Issue Information
                 if (data.IssueDay) document.getElementById('IssueDay').value = data.IssueDay;
                 if (data.IssueMonth) document.getElementById('IssueMonth').value = data.IssueMonth;
                 if (data.IssueYear) document.getElementById('IssueYear').value = data.IssueYear;
+                if (certificateApplicationPhotoData) {
+                    const fileInputLabel = document.querySelector('.file-input-label');
+                    if (fileInputLabel) fileInputLabel.textContent = 'Applicant photo loaded';
+                    updatePhotoPreview(certificateApplicationPhotoData);
+                }
                 
                 console.log('Form pre-filled successfully');
                 
@@ -53,9 +68,18 @@ function checkAndPreFillForm() {
             
         } catch (error) {
             console.error('Error parsing pre-fill data:', error);
+            alert(error.message || 'Unable to load the certificate application.');
             sessionStorage.removeItem('certificatePreFillData');
         }
     }
+}
+
+function setCertificateCourseValue(course) {
+    const select = document.getElementById('certificate');
+    if (![...select.options].some(option => option.value === course)) {
+        select.add(new Option(course, course));
+    }
+    select.value = course;
 }
 
 // Function to show pre-fill notification
@@ -719,7 +743,7 @@ async function editCertificateFromTable(certificateId) {
             document.getElementById('IssueSession').value = formData.IssueSession;
             document.getElementById('duration').value = formData.duration;
             document.getElementById('performance').value = formData.performance;
-            document.getElementById('certificate').value = formData.certificate;
+            if (formData.certificate) setCertificateCourseValue(formData.certificate);
             document.getElementById('Grade').value = formData.Grade;
             document.getElementById('IssueDay').value = formData.IssueDay;
             document.getElementById('IssueMonth').value = formData.IssueMonth;
@@ -910,7 +934,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     console.log('DOM loaded, initializing certificate page...');
     
     // Check for pre-fill data from student list
-    checkAndPreFillForm();
+    await checkAndPreFillForm();
     
     // Load existing certificates when page loads
     await loadExistingCertificates();
@@ -1000,6 +1024,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 updatePhotoPreview(editingCertificatePhotoData);
             }
         });
+    }
+    const photoPreview = document.getElementById('photoPreview');
+    const photoPreviewDialog = document.getElementById('photoPreviewDialog');
+    if (photoPreview && photoPreviewDialog) {
+        photoPreview.addEventListener('click', () => {
+            document.getElementById('photoPreviewDialogImage').src = photoPreview.src;
+            photoPreviewDialog.showModal();
+        });
+        document.getElementById('closePhotoPreviewDialog').addEventListener('click', () => photoPreviewDialog.close());
     }
 
     // Certificate details panel action buttons
@@ -1130,10 +1163,26 @@ document.addEventListener('DOMContentLoaded', async () => {
                     reader.onerror = () => reject(reader.error || new Error('Unable to read the student photo'));
                     reader.readAsDataURL(photoFile);
                 })
-                : editingCertificatePhotoData;
+                : (editingCertificatePhotoData || certificateApplicationPhotoData);
             const wasEditing = Boolean(editingCertificateId);
             const certificateId = await saveCertificateToBackend(data, editingCertificateId);
             if (!certificateId) throw new Error('Certificate could not be saved');
+            if (certificateApplicationId) {
+                const applicationResponse = await fetch(
+                    `${window.API_BASE || ''}/api/admin/certificate-applications/${certificateApplicationId}/generated`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ certificateId })
+                    }
+                );
+                if (!applicationResponse.ok) {
+                    const message = await applicationResponse.text();
+                    throw new Error(`Certificate was saved, but the application status could not be updated: ${message}`);
+                }
+                certificateApplicationId = null;
+                certificateApplicationPhotoData = null;
+            }
             data.certificateId = certificateId;
             const pdfBlob = await generateCertificatePDF(data, data.photoData);
             lastGeneratedPDF = pdfBlob;

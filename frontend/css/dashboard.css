@@ -809,7 +809,7 @@ header {
 .followup-card { margin:0 0 18px; padding:16px 18px; border:1px solid var(--border-color,#e2e8f0); border-radius:12px; background:var(--card-bg,#fff); }
 .followup-card .chart-header { margin-bottom:10px; }
 .followup-card .chart-header p { margin:3px 0 0; color:var(--text-secondary,#64748b); font-size:12px; }
-.followup-list { display:grid; gap:7px; }
+.followup-list { display:grid; gap:7px; max-height:320px; overflow-y:auto; overscroll-behavior:contain; padding-right:4px; }
 .followup-item { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:10px 12px; border-left:3px solid #2563eb; border-radius:7px; background:#f8fafc; }
 .followup-item.overdue { border-left-color:#dc2626; background:#fff7f7; }
 .followup-person strong,.followup-person span,.followup-contact span { display:block; }
