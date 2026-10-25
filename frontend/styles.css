@@ -8794,6 +8794,276 @@ hanced Feedback Modal Scrolling */
     .payment-refresh-button span { display: none; }
 }
 
+/* Login form refresh: keep the existing branding panel and login behavior intact. */
+.professional-login-page .login-form-section {
+    background: #f4f7fc;
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.professional-login-page .login-form-container {
+    width: min(100%, 460px);
+    max-width: 460px;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
+}
+
+.professional-login-page .login-header {
+    margin-bottom: 1.75rem;
+}
+
+.professional-login-page .admin-badge {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 1.1rem;
+    border-radius: 18px;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22);
+}
+
+.professional-login-page .admin-badge i {
+    font-size: 1.5rem;
+}
+
+.professional-login-page .login-header h2 {
+    margin-bottom: 0.45rem;
+    color: #14233b;
+    font-size: clamp(1.45rem, 2.4vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.professional-login-page .login-header p {
+    color: #718096;
+    line-height: 1.55;
+}
+
+.professional-login-page .login-role-selector {
+    gap: 0.75rem;
+    margin: 1.4rem 0 1.65rem;
+}
+
+.professional-login-page .login-role-card {
+    min-height: 84px;
+    padding: 0.9rem;
+    border-color: #e3eaf3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.professional-login-page .login-role-card:hover {
+    border-color: #9bbcf8;
+    background: #f9fbff;
+    transform: translateY(-2px);
+}
+
+.professional-login-page .login-role-card:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.24);
+    outline-offset: 2px;
+}
+
+.professional-login-page .login-role-card.active {
+    border-color: #3973ed;
+    background: #f1f6ff;
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.12);
+}
+
+.professional-login-page .login-role-card .role-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #f1f5f9;
+}
+
+.professional-login-page .login-role-card.active .role-icon {
+    background: #2563eb;
+    color: #fff;
+}
+
+.professional-login-page .login-role-card strong {
+    color: #24334b;
+    font-size: 0.88rem;
+}
+
+.professional-login-page .login-role-card small {
+    color: #718096;
+    font-size: 0.7rem;
+    line-height: 1.4;
+}
+
+.professional-login-page .professional-login-form {
+    margin-bottom: 1.4rem;
+}
+
+.professional-login-page .professional-login-form .form-group {
+    margin-bottom: 1.15rem;
+}
+
+.professional-login-page .professional-login-form .form-group label {
+    margin-bottom: 0.55rem;
+    color: #25344b;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.professional-login-page .professional-login-form .form-group label i {
+    color: #3973ed;
+}
+
+.professional-login-page .professional-login-form .form-group input {
+    min-height: 52px;
+    padding: 0.85rem 1rem;
+    border: 1px solid #dce4ef;
+    border-radius: 11px;
+    background: #fbfcfe;
+    font-size: 0.92rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.professional-login-page .professional-login-form .form-group input:hover {
+    border-color: #bdcbe0;
+}
+
+.professional-login-page .professional-login-form .form-group input:focus {
+    border-color: #3973ed;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(57, 115, 237, 0.12);
+    transform: none;
+}
+
+.professional-login-page .professional-login-form .form-group input::placeholder {
+    color: #98a5b8;
+    opacity: 1;
+}
+
+.professional-login-page .remember-me {
+    color: #64748b;
+    font-size: 0.86rem;
+}
+
+.professional-login-page .checkmark {
+    border-color: #cbd5e1;
+    border-radius: 5px;
+}
+
+.professional-login-page .remember-me input[type="checkbox"]:focus-visible + .checkmark {
+    outline: 3px solid rgba(37, 99, 235, 0.22);
+    outline-offset: 2px;
+}
+
+.professional-login-page .professional-login-btn {
+    min-height: 54px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #3472f4 0%, #1e4fd1 100%);
+    box-shadow: 0 10px 22px rgba(37, 99, 235, 0.24);
+}
+
+.professional-login-page .professional-login-btn:hover {
+    box-shadow: 0 13px 26px rgba(37, 99, 235, 0.3);
+}
+
+.professional-login-page .professional-login-btn:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.3);
+    outline-offset: 3px;
+}
+
+.professional-login-page .login-footer {
+    padding-top: 1.25rem;
+    border-color: #e8edf4;
+}
+
+.professional-login-page .login-footer p {
+    color: #8996a9;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+[data-theme="dark"] .professional-login-page .login-form-section {
+    background: #101827;
+}
+
+[data-theme="dark"] .professional-login-page .login-form-container {
+    background: #1b2738;
+    border-color: #2b3a50;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="dark"] .professional-login-page .login-header h2,
+[data-theme="dark"] .professional-login-page .login-role-card strong,
+[data-theme="dark"] .professional-login-page .professional-login-form .form-group label {
+    color: #edf3fb;
+}
+
+[data-theme="dark"] .professional-login-page .login-header p,
+[data-theme="dark"] .professional-login-page .login-role-card small,
+[data-theme="dark"] .professional-login-page .remember-me {
+    color: #a7b5c9;
+}
+
+[data-theme="dark"] .professional-login-page .login-role-card {
+    background: #202e42;
+    border-color: #34445b;
+}
+
+[data-theme="dark"] .professional-login-page .login-role-card:hover {
+    background: #263750;
+    border-color: #527bb9;
+}
+
+[data-theme="dark"] .professional-login-page .login-role-card.active {
+    background: #223b60;
+    border-color: #5790f5;
+}
+
+[data-theme="dark"] .professional-login-page .login-role-card .role-icon {
+    background: #2e4057;
+    color: #c9d7eb;
+}
+
+[data-theme="dark"] .professional-login-page .professional-login-form .form-group input {
+    background: #152235;
+    border-color: #3a4a61;
+    color: #edf3fb;
+}
+
+[data-theme="dark"] .professional-login-page .professional-login-form .form-group input:focus {
+    background: #18283e;
+}
+
+[data-theme="dark"] .professional-login-page .professional-login-form .form-group input::placeholder {
+    color: #8fa0b7;
+}
+
+[data-theme="dark"] .professional-login-page .login-footer {
+    border-color: #34445b;
+}
+
+[data-theme="dark"] .professional-login-page .login-footer p {
+    color: #a7b5c9;
+}
+
+@media (max-width: 768px) {
+    .professional-login-page .login-form-section {
+        min-height: 60vh;
+        padding: 1.25rem;
+    }
+
+    .professional-login-page .login-form-container {
+        padding: clamp(1.25rem, 5vw, 2rem);
+    }
+}
+
+@media (max-width: 480px) {
+    .professional-login-page .login-form-section {
+        padding: 0.85rem;
+    }
+
+    .professional-login-page .login-form-container {
+        border-radius: 18px;
+    }
+}
+
 .status-badge {
     padding: 0.25rem 0.75rem;
     border-radius: 20px;
