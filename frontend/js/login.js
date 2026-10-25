@@ -6,21 +6,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLoader = document.querySelector('.btn-loader');
     const btnText = loginBtn.querySelector('span');
     const btnIcon = loginBtn.querySelector('i:not(.fa-spinner)');
-    let selectedRole = 'ADMIN';
+    const loginIdInput = document.getElementById('username');
+    const credentialInput = document.getElementById('password');
+    const credentialLabel = document.getElementById('credentialLabel');
+    const credentialIcon = document.getElementById('credentialIcon');
 
-    document.querySelectorAll('.login-role-card').forEach(card => card.addEventListener('click', () => {
-        selectedRole = card.dataset.loginRole;
-        document.querySelectorAll('.login-role-card').forEach(item => {
-            const active = item === card;
-            item.classList.toggle('active', active);
-            item.setAttribute('aria-selected', String(active));
-        });
-        const student = selectedRole === 'STUDENT';
-        document.getElementById('loginIdLabel').textContent = student ? 'Student ID' : 'Admin Username';
-        document.getElementById('username').placeholder = student ? 'Enter Student ID, e.g. STU0001' : 'Enter admin username';
-        document.getElementById('loginButtonText').textContent = student ? 'Sign in as Student' : 'Sign in as Admin';
-        document.getElementById('username').focus();
-    }));
+    function updateCredentialField() {
+        const studentId = /^(?:(?:STU|SIMT)\d+|\d+)$/i.test(loginIdInput.value.trim());
+        const type = studentId ? 'date' : 'password';
+        if (credentialInput.type === type) return;
+
+        credentialInput.value = '';
+        credentialInput.type = type;
+        credentialInput.autocomplete = studentId ? 'bday' : 'current-password';
+        credentialInput.placeholder = studentId ? '' : 'Enter your password';
+        credentialLabel.textContent = studentId ? 'Date of Birth' : 'Password';
+        credentialIcon.classList.toggle('fa-calendar-day', studentId);
+        credentialIcon.classList.toggle('fa-lock', !studentId);
+    }
+
+    loginIdInput.addEventListener('input', updateCredentialField);
 
     function notify(message, error = false) {
         notificationMessage.textContent = message;
@@ -38,8 +43,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loginForm.addEventListener('submit', async event => {
         event.preventDefault();
-        const loginId = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value;
+        const loginId = loginIdInput.value.trim();
+        const password = credentialInput.value;
         if (!loginId || !password) return notify('Please enter both login ID and password', true);
         loading(true);
         try {
@@ -50,9 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.message || 'Login failed');
-            if (result.role !== selectedRole) {
-                throw new Error(`This account belongs to the ${result.role === 'STUDENT' ? 'Student' : 'Admin'} portal. Please select the correct login.`);
-            }
             window.SahaAuth.clearAuth();
             // Persist the JWT across refreshes. Its server-signed expiration still
             // limits the session, and logout removes it immediately.
@@ -68,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             loading(false);
             notify(error.message, true);
-            document.getElementById('password').value = '';
+            credentialInput.value = '';
         }
     });
 
@@ -76,12 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
         window.location.replace(window.SahaAuth.role() === 'STUDENT'
             ? 'student-panel.html' : 'dashboard.html');
     }
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    document.getElementById('themeToggle')?.addEventListener('click', () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
-    });
-    document.getElementById('username').focus();
+    document.documentElement.setAttribute('data-theme', 'light');
+    loginIdInput.focus();
 });
