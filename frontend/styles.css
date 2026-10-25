@@ -9335,6 +9335,34 @@ hanced Feedback Modal Scrolling */
     transform: translateY(-50%);
 }
 
+.professional-login-page .credential-mode-toggle {
+    display: block;
+    margin: 0.45rem 0 0 auto;
+    padding: 0.2rem 0;
+    border: 0;
+    background: transparent;
+    color: #315df0;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.professional-login-page .credential-mode-toggle[hidden] {
+    display: none;
+}
+
+.professional-login-page .credential-mode-toggle:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.professional-login-page .credential-mode-toggle:focus-visible {
+    border-radius: 3px;
+    outline: 2px solid #5080f5;
+    outline-offset: 2px;
+}
+
 .professional-login-page .professional-login-form .form-group input {
     min-height: 48px;
     padding: 0.75rem 0.9rem 0.75rem 2.7rem;

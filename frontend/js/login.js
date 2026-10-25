@@ -10,22 +10,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const credentialInput = document.getElementById('password');
     const credentialLabel = document.getElementById('credentialLabel');
     const credentialIcon = document.getElementById('credentialIcon');
+    const credentialModeToggle = document.getElementById('credentialModeToggle');
+    let isStudentId = false;
+    let studentCredentialMode = 'dob';
 
-    function updateCredentialField() {
+    function updateCredentialField(clearValue = true) {
         const studentId = /^(?:(?:STU|SIMT)\d+|\d+)$/i.test(loginIdInput.value.trim());
-        const type = studentId ? 'date' : 'password';
+        if (studentId !== isStudentId) {
+            isStudentId = studentId;
+            studentCredentialMode = 'dob';
+            credentialModeToggle.hidden = !studentId;
+        }
+
+        const useDateOfBirth = studentId && studentCredentialMode === 'dob';
+        const type = useDateOfBirth ? 'date' : 'password';
         if (credentialInput.type === type) return;
 
-        credentialInput.value = '';
+        if (clearValue) credentialInput.value = '';
         credentialInput.type = type;
-        credentialInput.autocomplete = studentId ? 'bday' : 'current-password';
-        credentialInput.placeholder = studentId ? '' : 'Enter your password';
-        credentialLabel.textContent = studentId ? 'Date of Birth' : 'Password';
-        credentialIcon.classList.toggle('fa-calendar-day', studentId);
-        credentialIcon.classList.toggle('fa-lock', !studentId);
+        credentialInput.autocomplete = useDateOfBirth ? 'bday' : 'current-password';
+        credentialInput.placeholder = useDateOfBirth ? '' : 'Enter your password';
+        credentialLabel.textContent = useDateOfBirth ? 'Date of Birth' : 'Password';
+        credentialIcon.classList.toggle('fa-calendar-day', useDateOfBirth);
+        credentialIcon.classList.toggle('fa-lock', !useDateOfBirth);
+        credentialModeToggle.textContent = studentCredentialMode === 'dob'
+            ? 'Use password instead' : 'Use date of birth instead';
     }
 
     loginIdInput.addEventListener('input', updateCredentialField);
+    credentialModeToggle.addEventListener('click', () => {
+        studentCredentialMode = studentCredentialMode === 'dob' ? 'password' : 'dob';
+        updateCredentialField();
+        credentialInput.focus();
+    });
 
     function notify(message, error = false) {
         notificationMessage.textContent = message;
