@@ -326,6 +326,32 @@ public class StudentService {
     }
 
     @Transactional
+    public List<Student> assignStudentsToTeacher(List<Long> studentIds, Teacher teacher,
+            java.time.LocalTime timingStartTime, java.time.LocalTime timingEndTime) {
+        List<Student> assignedStudents = new java.util.ArrayList<>();
+        for (Long studentId : new java.util.LinkedHashSet<>(studentIds)) {
+            Student student = getStudentById(studentId);
+            student.setTeacher(teacher);
+            if (timingStartTime != null && timingEndTime != null) {
+                student.setTimingStartTime(timingStartTime);
+                student.setTimingEndTime(timingEndTime);
+            }
+            assignedStudents.add(student);
+        }
+        return studentRepository.saveAll(assignedStudents);
+    }
+
+    @Transactional
+    public Student completeStudentForTeacher(Long studentId, Long teacherId) {
+        Student student = getStudentById(studentId);
+        if (student.getTeacher() == null || !teacherId.equals(student.getTeacher().getId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You can only complete students assigned to your account");
+        }
+        return updateCompletionStatus(studentId, true);
+    }
+
+    @Transactional
     public Student unassignStudentFromTeacher(Long studentId) {
         Student student = getStudentById(studentId);
         student.setTeacher(null);

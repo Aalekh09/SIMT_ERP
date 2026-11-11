@@ -83,7 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
             storage.setItem('loginTime', new Date().toISOString());
             notify('Login successful. Redirecting...');
             setTimeout(() => window.location.href = result.role === 'STUDENT'
-                ? 'student-panel.html' : 'dashboard.html', 500);
+                ? 'student-panel.html' : result.role === 'TEACHER'
+                    ? 'teacher-panel.html' : 'dashboard.html', 500);
         } catch (error) {
             loading(false);
             notify(error.message, true);
@@ -93,7 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (window.SahaAuth.token() && window.SahaAuth.role()) {
         window.location.replace(window.SahaAuth.role() === 'STUDENT'
-            ? 'student-panel.html' : 'dashboard.html');
+            ? 'student-panel.html' : window.SahaAuth.role() === 'TEACHER'
+                ? 'teacher-panel.html' : 'dashboard.html');
     }
     document.documentElement.setAttribute('data-theme', 'light');
     loginIdInput.focus();

@@ -34,7 +34,8 @@ public class AuthenticationService {
         var admin = userRepository.findByUsernameIgnoreCase(normalizedLogin);
         if (admin.isPresent()) {
             if (admin.get().isEnabled() && passwordEncoder.matches(password, admin.get().getPasswordHash())) {
-                return new AuthenticatedUser(admin.get().getUsername(), admin.get().getRole(), admin.get().getStudentId());
+                return new AuthenticatedUser(admin.get().getUsername(), admin.get().getRole(),
+                        admin.get().getStudentId(), admin.get().getTeacherId());
             }
             throw new IllegalArgumentException("Invalid login ID or password");
         }

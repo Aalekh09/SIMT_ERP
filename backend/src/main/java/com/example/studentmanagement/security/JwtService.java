@@ -41,6 +41,9 @@ public class JwtService {
         if (user.studentId() != null) {
             builder.claim("studentId", user.studentId());
         }
+        if (user.teacherId() != null) {
+            builder.claim("teacherId", user.teacherId());
+        }
         return builder.compact();
     }
 
@@ -49,8 +52,10 @@ public class JwtService {
                 .parseSignedClaims(token).getPayload();
         UserRole role = UserRole.valueOf(claims.get("role", String.class));
         Number studentId = claims.get("studentId", Number.class);
+        Number teacherId = claims.get("teacherId", Number.class);
         return new AuthenticatedUser(claims.getSubject(), role,
-                studentId == null ? null : studentId.longValue());
+                studentId == null ? null : studentId.longValue(),
+                teacherId == null ? null : teacherId.longValue());
     }
 
     public long getExpirationSeconds() {

@@ -581,58 +581,6 @@ function displayStudentId(student) {
     return student.studentCode || `STU${String(student.id).padStart(4, '0')}`;
 }
 
-// Toggle student complete status
-async function toggleStudentCompleteStatus(studentId, element) {
-    const isCurrentlyCompleted = element.classList.contains('completed');
-    const newCompletedStatus = !isCurrentlyCompleted;
-    
-    try {
-        const response = await fetch(`${API_URL}/${studentId}/complete`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ completed: newCompletedStatus })
-        });
-        
-        if (!response.ok) {
-            throw new Error('Failed to update student status');
-        }
-        
-        // Update local data
-        const student = allStudents.find(s => s.id === studentId);
-        if (student) {
-            student.completed = newCompletedStatus;
-        }
-        
-        // Update element appearance
-        if (newCompletedStatus) {
-            element.classList.remove('incomplete');
-            element.classList.add('completed');
-            element.style.background = '#4CAF50';
-            element.style.color = 'white';
-            element.textContent = '✓ Complete';
-        } else {
-            element.classList.remove('completed');
-            element.classList.add('incomplete');
-            element.style.background = '#f0f0f0';
-            element.style.color = '#666';
-            element.textContent = '○ Incomplete';
-        }
-        
-        showNotification(`Student marked as ${newCompletedStatus ? 'complete' : 'incomplete'}`, false);
-        initializeStudentListFilters();
-        applyStudentListFilters();
-        
-    } catch (err) {
-        console.error('Error updating student status:', err);
-        showNotification('Failed to update student status', true);
-    }
-}
-
-// Export to window for global access
-window.toggleStudentCompleteStatus = toggleStudentCompleteStatus;
-
 // Render a single student row for pagination
 function renderStudentRow(student, index) {
     // Calculate fee progress
@@ -685,8 +633,7 @@ function renderStudentRow(student, index) {
             </td>
             <td>
                 <div class="action-buttons">
-                    <span class="complete-status ${student.completed === true ? 'completed' : 'incomplete'}"
-                          onclick="return toggleStudentCompleteStatus(${student.id}, this)">
+                    <span class="complete-status ${student.completed === true ? 'completed' : 'incomplete'}">
                         <i class="fas ${student.completed === true ? 'fa-check' : 'fa-circle'}"></i>
                         ${student.completed === true ? 'Done' : 'Pending'}
                     </span>

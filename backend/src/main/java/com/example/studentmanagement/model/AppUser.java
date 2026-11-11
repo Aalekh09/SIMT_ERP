@@ -32,6 +32,9 @@ public class AppUser {
     @Column(unique = true)
     private Long studentId;
 
+    @Column(unique = true)
+    private Long teacherId;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getUsername() { return username; }
@@ -44,4 +47,6 @@ public class AppUser {
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public Long getStudentId() { return studentId; }
     public void setStudentId(Long studentId) { this.studentId = studentId; }
+    public Long getTeacherId() { return teacherId; }
+    public void setTeacherId(Long teacherId) { this.teacherId = teacherId; }
 }

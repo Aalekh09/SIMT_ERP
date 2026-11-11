@@ -87,8 +87,10 @@
 
     const page = window.location.pathname.split('/').pop() || 'index.html';
     if (page !== 'login.html') {
-        const expectedRole = page === 'student-panel.html' ? 'STUDENT' : 'ADMIN';
-        if (!token() || role() !== expectedRole) window.location.replace(loginUrl());
+        const expectedRole = page === 'student-panel.html' ? 'STUDENT'
+            : page === 'teacher-panel.html' ? 'TEACHER' : 'ADMIN';
+        const allowedRoles = page === 'teacher-panel.html' ? ['ADMIN', 'TEACHER'] : [expectedRole];
+        if (!token() || !allowedRoles.includes(role())) window.location.replace(loginUrl());
     }
 
     document.addEventListener('DOMContentLoaded', () => {

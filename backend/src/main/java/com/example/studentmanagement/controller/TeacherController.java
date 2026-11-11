@@ -23,8 +23,12 @@ public class TeacherController {
     private StudentService studentService;
 
     @PostMapping
-    public ResponseEntity<Teacher> createTeacher(@RequestBody Teacher teacher) {
-        return ResponseEntity.ok(teacherService.createTeacher(teacher));
+    public ResponseEntity<?> createTeacher(@RequestBody CreateTeacherRequest request) {
+        try {
+            return ResponseEntity.ok(teacherService.createTeacher(request.teacher(), request.password()));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", exception.getMessage()));
+        }
     }
 
     @GetMapping
@@ -115,6 +119,21 @@ public class TeacherController {
         return ResponseEntity.ok(studentService.assignStudentToTeacher(studentId, teacher));
     }
 
+    @PostMapping("/{teacherId}/students")
+    public ResponseEntity<?> assignStudentsToTeacher(@PathVariable Long teacherId,
+            @RequestBody StudentAssignmentRequest request) {
+        if (request == null || request.studentIds() == null || request.studentIds().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Select at least one student"));
+        }
+        if ((request.timingStartTime() == null) != (request.timingEndTime() == null)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Provide both timing start and end"));
+        }
+        Teacher teacher = teacherService.getTeacherById(teacherId);
+        List<Student> students = studentService.assignStudentsToTeacher(request.studentIds(), teacher,
+                request.timingStartTime(), request.timingEndTime());
+        return ResponseEntity.ok(students);
+    }
+
     // Shift student from current teacher to another teacher (same as assign, but explicit endpoint)
     @PutMapping("/{teacherId}/students/{studentId}")
     public ResponseEntity<Student> shiftStudentToTeacher(@PathVariable Long teacherId, @PathVariable Long studentId) {
@@ -127,4 +146,20 @@ public class TeacherController {
     public ResponseEntity<Student> unassignStudentFromTeacher(@PathVariable Long studentId) {
         return ResponseEntity.ok(studentService.unassignStudentFromTeacher(studentId));
     }
+
+    public record CreateTeacherRequest(String name, String email, String phone, String subject,
+            com.example.studentmanagement.model.TeacherStatus status, String password) {
+        private Teacher teacher() {
+            Teacher teacher = new Teacher();
+            teacher.setName(name);
+            teacher.setEmail(email);
+            teacher.setPhone(phone);
+            teacher.setSubject(subject);
+            teacher.setStatus(status);
+            return teacher;
+        }
+    }
+
+    public record StudentAssignmentRequest(List<Long> studentIds, java.time.LocalTime timingStartTime,
+            java.time.LocalTime timingEndTime) {}
 }

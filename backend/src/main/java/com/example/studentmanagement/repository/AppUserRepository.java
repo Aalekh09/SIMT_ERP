@@ -7,4 +7,5 @@ import com.example.studentmanagement.model.AppUser;
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByUsernameIgnoreCase(String username);
     Optional<AppUser> findByStudentId(Long studentId);
+    Optional<AppUser> findByTeacherId(Long teacherId);
 }

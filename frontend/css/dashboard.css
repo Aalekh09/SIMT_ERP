@@ -223,7 +223,18 @@ header {
     color: var(--text-primary);
     margin-bottom: var(--spacing-xs);
     line-height: 1;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
 }
+
+#pendingFees {
+    font-size: clamp(1.05rem, 2.2vw, 1.65rem);
+    letter-spacing: -.035em;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+#pendingFeesCard .kpi-content { min-width: 0; }
 
 .kpi-label {
     font-size: 0.875rem;
@@ -796,6 +807,8 @@ header {
     .kpi-value {
         font-size: 1.5rem;
     }
+
+    #pendingFees { font-size: clamp(1rem, 5vw, 1.35rem); }
 
     .chart-card,
     .quick-actions-card,
