@@ -50,22 +50,31 @@
 
 (function () {
     const TOKEN_KEY = 'accessToken';
-    const token = () => localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
-    const role = () => localStorage.getItem('userRole') || sessionStorage.getItem('userRole');
+    const token = () => sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
+    const role = () => sessionStorage.getItem('userRole') || localStorage.getItem('userRole');
     const clearAuth = () => [localStorage, sessionStorage].forEach(storage =>
         ['accessToken', 'userRole', 'username', 'isLoggedIn', 'loginTime'].forEach(key => storage.removeItem(key)));
     const loginUrl = () => window.location.pathname.includes('/pages/') ? '../login.html' : 'login.html';
-    window.SahaAuth = { token, role, clearAuth };
+    const syncAuthPrefs = () => {
+        const activeToken = token();
+        if (!activeToken) return;
+        const activeRole = role() || '';
+        const activeUsername = sessionStorage.getItem('username') || localStorage.getItem('username') || '';
+        sessionStorage.setItem('isLoggedIn', 'true');
+        sessionStorage.setItem('userRole', activeRole);
+        if (activeUsername) sessionStorage.setItem('username', activeUsername);
+        localStorage.setItem('isLoggedIn', 'true');
+        localStorage.setItem('userRole', activeRole);
+        if (activeUsername) localStorage.setItem('username', activeUsername);
+    };
+    window.SahaAuth = { token, role, clearAuth, syncAuthPrefs };
 
     // Existing admin pages still read these non-sensitive compatibility values
     // from localStorage. Keep them synchronized even when the JWT itself is
-    // intentionally scoped to sessionStorage.
-    if (token()) {
-        localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('userRole', role() || '');
-        const activeUsername = localStorage.getItem('username') || sessionStorage.getItem('username');
-        if (activeUsername) localStorage.setItem('username', activeUsername);
-    }
+    // intentionally scoped to sessionStorage. Prefer the active session values
+    // over any stale persisted localStorage values to prevent brief role flashes
+    // when a user switches between admin and teacher accounts in the same browser.
+    syncAuthPrefs();
 
     const originalFetch = window.fetch.bind(window);
     window.fetch = async function (input, init = {}) {

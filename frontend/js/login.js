@@ -73,18 +73,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.message || 'Login failed');
             window.SahaAuth.clearAuth();
-            // Persist the JWT across refreshes. Its server-signed expiration still
-            // limits the session, and logout removes it immediately.
-            const storage = localStorage;
-            storage.setItem('accessToken', result.accessToken);
-            storage.setItem('userRole', result.role);
-            storage.setItem('username', result.displayName);
-            storage.setItem('isLoggedIn', 'true');
-            storage.setItem('loginTime', new Date().toISOString());
+            // Persist the JWT across refreshes. Keep the current session authoritative so
+            // a previously logged-in admin account cannot briefly override a teacher role
+            // during redirect and trigger the admin dashboard flash.
+            const sessionStorageTarget = sessionStorage;
+            sessionStorageTarget.setItem('accessToken', result.accessToken);
+            sessionStorageTarget.setItem('userRole', result.role);
+            sessionStorageTarget.setItem('username', result.displayName);
+            sessionStorageTarget.setItem('isLoggedIn', 'true');
+            sessionStorageTarget.setItem('loginTime', new Date().toISOString());
+            localStorage.setItem('accessToken', result.accessToken);
+            localStorage.setItem('userRole', result.role);
+            localStorage.setItem('username', result.displayName);
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('loginTime', new Date().toISOString());
             notify('Login successful. Redirecting...');
-            setTimeout(() => window.location.href = result.role === 'STUDENT'
+            setTimeout(() => window.location.replace(result.role === 'STUDENT'
                 ? 'student-panel.html' : result.role === 'TEACHER'
-                    ? 'teacher-panel.html' : 'dashboard.html', 500);
+                    ? 'teacher-panel.html' : 'dashboard.html'), 350);
         } catch (error) {
             loading(false);
             notify(error.message, true);
