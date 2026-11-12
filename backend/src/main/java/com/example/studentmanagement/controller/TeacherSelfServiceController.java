@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.studentmanagement.model.Student;
 import com.example.studentmanagement.model.Teacher;
 import com.example.studentmanagement.security.AuthenticatedUser;
+import com.example.studentmanagement.service.PaymentService;
 import com.example.studentmanagement.service.StudentService;
 import com.example.studentmanagement.service.TeacherService;
 
@@ -25,10 +26,13 @@ import com.example.studentmanagement.service.TeacherService;
 public class TeacherSelfServiceController {
     private final TeacherService teacherService;
     private final StudentService studentService;
+    private final PaymentService paymentService;
 
-    public TeacherSelfServiceController(TeacherService teacherService, StudentService studentService) {
+    public TeacherSelfServiceController(TeacherService teacherService, StudentService studentService,
+            PaymentService paymentService) {
         this.teacherService = teacherService;
         this.studentService = studentService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/profile")
@@ -47,6 +51,20 @@ public class TeacherSelfServiceController {
         Teacher teacher = currentTeacher(user);
         return studentService.getStudentsByTeacher(teacher).stream()
                 .map(TeacherSelfServiceController::studentView)
+                .toList();
+    }
+
+    @GetMapping("/students/{studentId}/ledger")
+    public List<LedgerPaymentView> studentLedger(@AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long studentId) {
+        Teacher teacher = currentTeacher(user);
+        boolean assignedToTeacher = studentService.getStudentsByTeacher(teacher).stream()
+                .anyMatch(student -> student.getId().equals(studentId));
+        if (!assignedToTeacher) {
+            throw new AccessDeniedException("Student is not assigned to this teacher");
+        }
+        return paymentService.getStudentLedger(studentId).stream()
+                .map(LedgerPaymentView::from)
                 .toList();
     }
 
@@ -85,6 +103,15 @@ public class TeacherSelfServiceController {
         view.put("completed", student.getCompleted());
         view.put("completionDate", student.getCompletionDate());
         return view;
+    }
+
+    public record LedgerPaymentView(Long id, Double amount, String paymentMethod, String receiptNumber,
+            java.time.LocalDateTime paymentDate, String status, String description) {
+        private static LedgerPaymentView from(com.example.studentmanagement.model.Payment payment) {
+            return new LedgerPaymentView(payment.getId(), payment.getAmount(), payment.getPaymentMethod(),
+                    payment.getReceiptNumber(), payment.getPaymentDate(), payment.getStatus(),
+                    payment.getDescription());
+        }
     }
 
     public record CompletionRequest(Boolean completed) {}

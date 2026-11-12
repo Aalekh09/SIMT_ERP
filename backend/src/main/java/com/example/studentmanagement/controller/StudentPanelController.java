@@ -25,6 +25,7 @@ import com.example.studentmanagement.security.AuthenticatedUser;
 import com.example.studentmanagement.security.JwtService;
 import com.example.studentmanagement.service.AuthenticationService;
 import com.example.studentmanagement.service.CertificateApplicationService;
+import com.example.studentmanagement.service.StudentService;
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -37,11 +38,12 @@ public class StudentPanelController {
     private final AuthenticationService authenticationService;
     private final JwtService jwtService;
     private final CertificateApplicationService certificateApplicationService;
+    private final StudentService studentService;
 
     public StudentPanelController(StudentRepository studentRepository, PaymentRepository paymentRepository,
             CertificateRepository certificateRepository, AnnouncementRepository announcementRepository,
             AuthenticationService authenticationService, JwtService jwtService,
-            CertificateApplicationService certificateApplicationService) {
+            CertificateApplicationService certificateApplicationService, StudentService studentService) {
         this.studentRepository = studentRepository;
         this.paymentRepository = paymentRepository;
         this.certificateRepository = certificateRepository;
@@ -49,6 +51,7 @@ public class StudentPanelController {
         this.authenticationService = authenticationService;
         this.jwtService = jwtService;
         this.certificateApplicationService = certificateApplicationService;
+        this.studentService = studentService;
     }
 
     @GetMapping("/profile")
@@ -80,12 +83,14 @@ public class StudentPanelController {
         result.put("courseDuration", student.getCourseDuration());
         result.put("admissionDate", student.getAdmissionDate());
         result.put("photo", student.getPhoto());
+        result.put("timingStartTime", student.getTimingStartTime());
+        result.put("timingEndTime", student.getTimingEndTime());
         return result;
     }
 
     @GetMapping("/certificates")
     public Map<String, Object> certificates(@AuthenticationPrincipal AuthenticatedUser user) {
-        Student student = currentStudent(user);
+        Student student = studentService.refreshCompletionStatus(currentStudent(user).getId());
         String studentCode = displayStudentId(student);
         Map<Long, com.example.studentmanagement.model.Certificate> unique = new LinkedHashMap<>();
         certificateRepository.findByStudent(student).forEach(item -> unique.put(item.getId(), item));

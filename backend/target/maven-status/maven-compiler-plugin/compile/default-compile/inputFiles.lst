@@ -1,12 +1,14 @@
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\service\AuthenticationService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\TeacherStatus.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\AppUser.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\IdCardApplication.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\config\WebConfig.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\DashboardController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\Batch.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\CertificateApplicationAdminController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\repository\EnquiryRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\Payment.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\config\AppUserRoleSchemaMigration.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\CertificateApplication.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\service\EnquiryService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\StudentPanelController.java
@@ -25,7 +27,9 @@ D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\jav
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\security\JwtAuthenticationFilter.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\repository\BatchRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\service\CertificateService.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\IdCardApplicationAdminController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\repository\AppUserRepository.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\StudentIdCardApplicationController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\repository\PaymentRepository.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\EnquiryController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\UserRole.java
@@ -56,4 +60,6 @@ D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\jav
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\controller\PaymentController.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\model\Enquiry.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\service\DashboardService.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\repository\IdCardApplicationRepository.java
+D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\service\IdCardApplicationService.java
 D:\Personal Projects\Saha ERP System\Saha_ERP_System - Copy\backend\src\main\java\com\example\studentmanagement\StudentManagementApplication.java

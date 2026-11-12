@@ -1,11 +1,14 @@
 package com.example.studentmanagement;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +17,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MvcResult;
 
+import com.example.studentmanagement.repository.StudentRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -30,6 +36,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 class AuthenticationAuthorizationTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private StudentRepository studentsRepository;
 
     @Test
     void adminAndStudentRolesAreIsolated() throws Exception {
@@ -64,6 +71,71 @@ class AuthenticationAuthorizationTests {
     }
 
     @Test
+    void studentCanSubmitIdCardApplicationAndAdminCanReviewIt() throws Exception {
+        String studentToken = login("STU0001", "15-05-2005", "STUDENT");
+        String adminToken = login("admin", "Admin@12345", "ADMIN");
+        byte[] photoBytes = new byte[] { 1, 2, 3, 4 };
+        MockMultipartFile photo = new MockMultipartFile("photo", "student.jpg", "image/jpeg", photoBytes);
+
+        MvcResult submitted = mockMvc.perform(multipart("/api/student/me/id-card-application")
+                        .file(photo)
+                        .param("name", "Student Applicant")
+                        .param("fathersName", "Parent Applicant")
+                        .param("dateOfBirth", "2005-05-15")
+                        .param("phoneNumber", "+91 9876543210")
+                        .param("address", "Test address")
+                        .param("batchTime", "09:00 - 11:00")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.batchTime").value("09:00 - 11:00"))
+                .andReturn();
+        long applicationId = objectMapper.readTree(submitted.getResponse().getContentAsString())
+                .get("id").asLong();
+
+        mockMvc.perform(multipart("/api/student/me/id-card-application")
+                        .file(photo)
+                        .param("name", "Student Applicant")
+                        .param("fathersName", "Parent Applicant")
+                        .param("dateOfBirth", "2005-05-15")
+                        .param("phoneNumber", "+91 9876543210")
+                        .param("address", "Test address")
+                        .param("batchTime", "09:00 - 11:00")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/admin/id-card-applications")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/student/me/id-card-application")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/id-card-applications/" + applicationId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Student Applicant"))
+                .andExpect(jsonPath("$.fathersName").value("Parent Applicant"))
+                .andExpect(jsonPath("$.address").value("Test address"));
+        mockMvc.perform(get("/api/admin/id-card-applications/" + applicationId + "/photo")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(content().bytes(photoBytes));
+
+        mockMvc.perform(patch("/api/admin/id-card-applications/" + applicationId + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"APPROVED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+        mockMvc.perform(get("/api/student/me/id-card-application")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+
+    @Test
     void existingAdminAccountsAreMigratedToJwtLogin() throws Exception {
         login("aalekh", "0001", "ADMIN");
         login("saha", "1994", "ADMIN");
@@ -89,8 +161,20 @@ class AuthenticationAuthorizationTests {
         mockMvc.perform(get("/api/teacher/me/students").header("Authorization", "Bearer " + teacherToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(studentId));
+        mockMvc.perform(get("/api/teacher/me/students/" + studentId + "/ledger")
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk());
         mockMvc.perform(get("/api/teachers").header("Authorization", "Bearer " + teacherToken))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/teacher/me/students/" + studentId + "/complete")
+                        .header("Authorization", "Bearer " + teacherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"completed\":true}"))
+                .andExpect(status().isConflict());
+        var student = studentsRepository.findById(studentId).orElseThrow();
+        student.setPaidAmount(student.getTotalCourseFee());
+        student.setRemainingAmount(BigDecimal.ZERO);
+        studentsRepository.saveAndFlush(student);
         mockMvc.perform(patch("/api/teacher/me/students/" + studentId + "/complete")
                         .header("Authorization", "Bearer " + teacherToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -103,6 +187,9 @@ class AuthenticationAuthorizationTests {
                         .header("Authorization", "Bearer " + otherTeacherToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"completed\":true}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/teacher/me/students/" + studentId + "/ledger")
+                        .header("Authorization", "Bearer " + otherTeacherToken))
                 .andExpect(status().isForbidden());
         mockMvc.perform(patch("/api/students/" + studentId + "/complete")
                         .header("Authorization", "Bearer " + adminToken)

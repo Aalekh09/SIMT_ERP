@@ -41,6 +41,42 @@ class PaymentPersistenceTests {
     }
 
     @Test
+    void editingPaymentKeepsStudentFeeTotalsInSyncWithItsLedger() {
+        Student student = student("Payment edit test");
+        Payment payment = pay(student, 200);
+
+        Payment amountUpdate = new Payment();
+        amountUpdate.setAmount(350.0);
+        service.updatePayment(payment.getId(), amountUpdate);
+        entityManager.flush();
+        entityManager.clear();
+
+        Student afterAmountUpdate = students.findById(student.getId()).orElseThrow();
+        assertEquals(0, afterAmountUpdate.getPaidAmount().compareTo(new BigDecimal("350")));
+        assertEquals(0, afterAmountUpdate.getRemainingAmount().compareTo(new BigDecimal("650")));
+
+        Payment statusUpdate = new Payment();
+        statusUpdate.setStatus("PENDING");
+        service.updatePayment(payment.getId(), statusUpdate);
+        entityManager.flush();
+        entityManager.clear();
+
+        Student afterStatusUpdate = students.findById(student.getId()).orElseThrow();
+        assertEquals(0, afterStatusUpdate.getPaidAmount().compareTo(BigDecimal.ZERO));
+        assertEquals(0, afterStatusUpdate.getRemainingAmount().compareTo(new BigDecimal("1000")));
+
+        Payment completedUpdate = new Payment();
+        completedUpdate.setStatus("Completed");
+        service.updatePayment(payment.getId(), completedUpdate);
+        entityManager.flush();
+        entityManager.clear();
+
+        Student afterCompletion = students.findById(student.getId()).orElseThrow();
+        assertEquals(0, afterCompletion.getPaidAmount().compareTo(new BigDecimal("350")));
+        assertEquals(0, afterCompletion.getRemainingAmount().compareTo(new BigDecimal("650")));
+    }
+
+    @Test
     void paginationSearchesAllRowsAndKeepsNewestFirst() {
         Student student = student("Pagination student");
         pay(student, 100);

@@ -75,11 +75,20 @@ public class PaymentService {
         return paymentRepository.findById(id).orElse(null);
     }
 
+    @Transactional
     public Payment updatePayment(Long id, Payment paymentDetails) {
         Payment payment = paymentRepository.findById(id).orElse(null);
         if (payment != null) {
+            var student = payment.getStudent();
+            BigDecimal previousPaidAmount = isPaidStatus(payment.getStatus())
+                    ? BigDecimal.valueOf(payment.getAmount() == null ? 0 : payment.getAmount())
+                    : BigDecimal.ZERO;
+
             // Only update fields that are provided (not null)
             if (paymentDetails.getAmount() != null) {
+                if (paymentDetails.getAmount() <= 0) {
+                    throw new IllegalArgumentException("Payment amount must be greater than zero");
+                }
                 payment.setAmount(paymentDetails.getAmount());
             }
             if (paymentDetails.getPaymentMethod() != null) {
@@ -107,7 +116,23 @@ public class PaymentService {
                 payment.setManualReceiptNumber(paymentDetails.getManualReceiptNumber());
                 payment.setIsManualReceipt(true);
             }
-            
+
+            BigDecimal updatedPaidAmount = isPaidStatus(payment.getStatus())
+                    ? BigDecimal.valueOf(payment.getAmount() == null ? 0 : payment.getAmount())
+                    : BigDecimal.ZERO;
+            BigDecimal currentPaidAmount = student.getPaidAmount() == null
+                    ? BigDecimal.ZERO : student.getPaidAmount();
+            BigDecimal newPaidAmount = currentPaidAmount.subtract(previousPaidAmount)
+                    .add(updatedPaidAmount).max(BigDecimal.ZERO);
+            if (student.getTotalCourseFee() != null
+                    && newPaidAmount.compareTo(student.getTotalCourseFee()) > 0) {
+                throw new IllegalArgumentException("Payment cannot exceed the remaining balance");
+            }
+            student.setPaidAmount(newPaidAmount);
+            if (student.getTotalCourseFee() != null) {
+                student.setRemainingAmount(student.getTotalCourseFee().subtract(newPaidAmount).max(BigDecimal.ZERO));
+            }
+            studentRepository.save(student);
             return paymentRepository.save(payment);
         }
         return null;
@@ -121,7 +146,8 @@ public class PaymentService {
         if (student != null) {
             BigDecimal paid = student.getPaidAmount() == null ? BigDecimal.ZERO : student.getPaidAmount();
             BigDecimal total = student.getTotalCourseFee() == null ? BigDecimal.ZERO : student.getTotalCourseFee();
-            BigDecimal amount = payment.getAmount() == null ? BigDecimal.ZERO : BigDecimal.valueOf(payment.getAmount());
+            BigDecimal amount = isPaidStatus(payment.getStatus()) && payment.getAmount() != null
+                    ? BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO;
             student.setPaidAmount(paid.subtract(amount).max(BigDecimal.ZERO));
             student.setRemainingAmount(total.subtract(student.getPaidAmount()).max(BigDecimal.ZERO));
             studentRepository.save(student);
@@ -137,6 +163,10 @@ public class PaymentService {
 
     public List<Payment> getStudentLedger(Long studentId) {
         return paymentRepository.findByStudentIdOrderByPaymentDateDesc(studentId);
+    }
+
+    private boolean isPaidStatus(String status) {
+        return "PAID".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status);
     }
 
     private String generateReceiptNumber(Payment payment) {

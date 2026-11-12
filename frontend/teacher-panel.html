@@ -361,10 +361,16 @@
         }
 
         .teacher-panel { max-width: 1500px; padding: 22px clamp(16px, 3vw, 34px); }
-        .teacher-panel .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        .teacher-panel .action-buttons { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; margin-bottom: 20px; padding: 12px; border: 1px solid #e5eaf2; border-radius: 13px; background: #fff; box-shadow: 0 5px 16px rgba(15,23,42,.04); }
+        .teacher-panel .action-buttons[hidden] { display: none; }
+        .teacher-role .admin-action-toolbar,
+        .teacher-role #teachers-container,
+        .teacher-role #addTeacherModal,
+        .teacher-role #assignStudentModal { display: none !important; }
         .teacher-panel .btn-primary, .teacher-panel .btn-secondary {
             min-height: 42px; justify-content: center; font-weight: 650; border-radius: 9px;
         }
+        .teacher-panel .action-buttons button { white-space: nowrap; }
         .teacher-card {
             border: 1px solid #e5eaf2; border-radius: 16px;
             box-shadow: 0 10px 28px rgba(15, 23, 42, .07);
@@ -403,27 +409,48 @@
         .teacher-summary-card { padding: 18px; border: 1px solid #e5eaf2; border-radius: 14px; background: #fff; box-shadow: 0 6px 20px rgba(15,23,42,.05); }
         .teacher-summary-card span { display: block; color: #64748b; font-size: .84rem; }
         .teacher-summary-card strong { display: block; margin-top: 7px; color: #1e293b; font-size: 1.45rem; }
-        .teacher-students-heading { display: flex; align-items: end; justify-content: space-between; margin: 26px 0 14px; }
+        .teacher-students-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 26px 0 14px; }
         .teacher-students-heading h2 { margin: 0; color: #1e293b; font-size: 1.25rem; }
         .teacher-students-heading p { margin: 5px 0 0; color: #64748b; font-size: .88rem; }
-        .teacher-student-card { display: flex; flex-direction: column; min-height: 100%; padding: 18px; border: 1px solid #e4eaf3; border-radius: 14px; background: #fff; box-shadow: 0 7px 20px rgba(15,23,42,.05); }
+        .teacher-student-search { position: relative; display: flex; align-items: center; width: min(100%, 340px); }
+        .teacher-student-search i { position: absolute; left: 13px; color: #64748b; }
+        .teacher-student-search .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        .teacher-student-search input { width: 100%; min-height: 42px; padding: 9px 12px 9px 38px; border: 1px solid #dbe2ed; border-radius: 10px; background: #fff; color: #1e293b; }
+        .teacher-student-search input:focus { outline: 3px solid rgba(83,111,232,.16); border-color: #7185e8; }
+        .teacher-student-list { display: grid; gap: 10px; }
+        .teacher-student-card { display: grid; grid-template-columns: minmax(155px,.9fr) minmax(280px,1.65fr) minmax(255px,1.2fr) auto; align-items: center; gap: 18px; padding: 16px 18px; border: 1px solid #e4eaf3; border-radius: 13px; background: #fff; box-shadow: 0 4px 14px rgba(15,23,42,.04); }
         .teacher-student-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
         .teacher-student-top h3 { margin: 0; color: #1e293b; font-size: 1.02rem; }
         .teacher-student-code { margin-top: 4px; color: #64748b; font-size: .78rem; }
         .teacher-status { flex: 0 0 auto; padding: 5px 9px; border-radius: 99px; font-size: .74rem; font-weight: 700; }
         .teacher-status.complete { color: #15803d; background: #dcfce7; }
         .teacher-status.pending { color: #a16207; background: #fef3c7; }
-        .teacher-student-details { display: grid; gap: 8px; margin: 16px 0; color: #475569; font-size: .86rem; }
+        .teacher-student-details { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; color: #475569; font-size: .82rem; }
         .teacher-student-details div { display: flex; gap: 9px; align-items: flex-start; overflow-wrap: anywhere; }
-        .teacher-student-details i { width: 16px; margin-top: 3px; color: #6879d8; }
-        .teacher-fee-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: auto; padding: 12px 0; border-top: 1px solid #edf0f5; }
+        .teacher-student-details i { width: 14px; margin-top: 3px; color: #6879d8; }
+        .teacher-fee-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; }
         .teacher-fee-summary span, .teacher-fee-summary strong { display: block; }
         .teacher-fee-summary span { color: #64748b; font-size: .72rem; }
         .teacher-fee-summary strong { margin-top: 3px; color: #334155; font-size: .82rem; overflow-wrap: anywhere; }
         .teacher-fee-summary .due strong { color: #c2410c; }
-        .teacher-complete-button { width: 100%; min-height: 40px; margin-top: 8px; border: 0; border-radius: 9px; background: #536fe8; color: #fff; font-weight: 650; cursor: pointer; }
+        .teacher-student-actions { display: grid; gap: 7px; min-width: 145px; }
+        .teacher-ledger-button, .teacher-complete-button { min-height: 38px; padding: 8px 10px; border: 1px solid #dbe3f0; border-radius: 9px; background: #fff; color: #4057bd; font-weight: 650; cursor: pointer; white-space: nowrap; }
+        .teacher-ledger-button:hover { background: #f3f5ff; }
+        .teacher-complete-button { width: 100%; border-color: #536fe8; background: #536fe8; color: #fff; }
         .teacher-complete-button:hover { background: #435ed0; }
         .teacher-complete-button:disabled { background: #d1d5db; color: #475569; cursor: default; }
+        .teacher-ledger-content { width: min(94vw, 980px); max-width: 980px; }
+        .teacher-ledger-summary { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 18px 22px 4px; }
+        .teacher-ledger-summary > div { padding: 13px; border: 1px solid #e5eaf2; border-radius: 10px; background: #f8fafc; }
+        .teacher-ledger-summary span, .teacher-ledger-summary strong { display: block; }
+        .teacher-ledger-summary span { color: #64748b; font-size: .78rem; }
+        .teacher-ledger-summary strong { margin-top: 4px; color: #1e293b; }
+        .teacher-ledger-status { min-height: 24px; padding: 10px 22px 0; color: #64748b; font-size: .86rem; }
+        .teacher-ledger-table-wrap { max-height: 52vh; margin: 14px 22px 22px; overflow: auto; border: 1px solid #e5eaf2; border-radius: 10px; }
+        .teacher-ledger-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+        .teacher-ledger-table th, .teacher-ledger-table td { padding: 11px 12px; border-bottom: 1px solid #edf0f5; text-align: left; vertical-align: top; }
+        .teacher-ledger-table th { position: sticky; top: 0; background: #f8fafc; color: #475569; }
+        .teacher-ledger-table td:last-child, .teacher-ledger-table th:last-child { text-align: right; white-space: nowrap; }
         .assignment-search { position: relative; }
         .assignment-search input { width: 100%; }
         .assign-suggestions {
@@ -459,10 +486,22 @@
         @media (max-width: 680px) {
             .teacher-summary { grid-template-columns: 1fr; }
             .teacher-welcome { align-items: flex-start; flex-direction: column; }
+            .teacher-panel .action-buttons { flex-direction: column; flex-wrap: wrap; }
+            .teacher-panel .action-buttons button { flex: 1 1 100%; }
+            .teacher-students-heading { align-items: stretch; flex-direction: column; }
+            .teacher-student-search { width: 100%; }
+            .teacher-student-card { grid-template-columns: minmax(0,1fr); gap: 12px; }
+            .teacher-student-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
             #assignStudentModal .form-grid, #assignStudentModal #batchFields { grid-template-columns: 1fr; }
             #assignStudentModal .form-actions { flex-direction: column; }
             #assignStudentModal .form-actions button { width: 100%; }
             .teacher-fee-summary { grid-template-columns: 1fr 1fr; }
+            .teacher-ledger-summary { grid-template-columns: 1fr; }
+        }
+        @media (min-width: 681px) and (max-width: 1080px) {
+            .teacher-student-card { grid-template-columns: minmax(145px,.8fr) minmax(0,1.5fr) minmax(235px,1fr); }
+            .teacher-student-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+            .teacher-student-actions button { min-width: 170px; }
         }
     </style>
 </head>
@@ -554,7 +593,7 @@
 
                 <div class="teacher-panel">
         <!-- Action Buttons -->
-        <div class="action-buttons" style="margin-bottom: 20px;">
+        <div class="action-buttons admin-action-toolbar">
             <button class="btn-primary" onclick="return showAddTeacherModal()">
                 <i class="fas fa-user-plus"></i> Add New Teacher
             </button>
@@ -578,10 +617,36 @@
             </div>
             <div class="teacher-summary" id="teacherSummary"></div>
             <div class="teacher-students-heading">
-                <div><h2>Assigned students</h2><p>Review course details and mark completed courses.</p></div>
+                <div><h2>Assigned students</h2><p>Search your students, review fees and open their payment ledger.</p></div>
+                <label class="teacher-student-search">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <span class="sr-only">Search assigned students</span>
+                    <input type="search" id="teacherStudentSearch" placeholder="Search name, roll number, course or phone" autocomplete="off">
+                </label>
             </div>
-            <div id="teacherStudentsContainer" class="students-grid"></div>
+            <div id="teacherStudentsContainer" class="teacher-student-list"></div>
         </section>
+
+        <div id="teacherLedgerModal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="teacherLedgerTitle">
+            <div class="modal-content modal-lg teacher-ledger-content">
+                <div class="modal-header">
+                    <h3 id="teacherLedgerTitle"><i class="fas fa-receipt"></i> Student fee ledger</h3>
+                    <button class="close-btn" type="button" aria-label="Close student fee ledger" onclick="return closeTeacherLedger()">&times;</button>
+                </div>
+                <div class="teacher-ledger-summary">
+                    <div><span>Course fee</span><strong id="teacherLedgerFee">₹0.00</strong></div>
+                    <div><span>Paid</span><strong id="teacherLedgerPaid">₹0.00</strong></div>
+                    <div><span>Pending</span><strong id="teacherLedgerDue">₹0.00</strong></div>
+                </div>
+                <div id="teacherLedgerStatus" class="teacher-ledger-status" role="status" aria-live="polite"></div>
+                <div class="teacher-ledger-table-wrap">
+                    <table class="teacher-ledger-table">
+                        <thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th>Description</th><th>Status</th><th>Amount</th></tr></thead>
+                        <tbody id="teacherLedgerRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
         
         <div id="loading" class="loading">
             <i class="fas fa-spinner fa-spin"></i> Loading teacher data...
@@ -701,6 +766,8 @@
     <script>
         // Use same API base pattern as main app (avoid localhost loopback in production)
         const API_BASE = window.API_BASE || '';
+        const isTeacherRole = window.SahaAuth?.role() === 'TEACHER';
+        if (isTeacherRole) document.documentElement.classList.add('teacher-role');
         let _allStudentsForTeacherAssign = [];
         let _allTeachersForAssign = [];
         let _selectedStudentIds = new Set();
@@ -713,7 +780,7 @@
         }
 
         async function loadTeacherPanel() {
-            if (window.SahaAuth?.role() === 'TEACHER') {
+            if (isTeacherRole) {
                 await loadTeacherWorkspace();
                 return;
             }
@@ -887,12 +954,26 @@
                 <div class="teacher-summary-card"><span>Pending fees</span><strong>₹${money(pendingAmount)}</strong></div>
             `;
             const container = document.getElementById('teacherStudentsContainer');
+            const query = document.getElementById('teacherStudentSearch').value.trim().toLowerCase();
+            const visibleStudents = students.filter(student =>
+                [
+                    student.name, student.studentCode, student.id, student.fatherName,
+                    student.courses, student.phoneNumber, student.email
+                ].join(' ').toLowerCase().includes(query)
+            );
             if (!students.length) {
                 container.innerHTML = '<div class="no-students">No students are assigned to your account yet.</div>';
                 return;
             }
-            container.innerHTML = students.map(student => {
+            if (!visibleStudents.length) {
+                container.innerHTML = '<div class="no-students">No assigned students match your search.</div>';
+                return;
+            }
+            container.innerHTML = visibleStudents.map(student => {
                 const isComplete = student.completed === true;
+                const hasPendingFees = student.remainingAmount === null
+                    || student.remainingAmount === undefined
+                    || Number(student.remainingAmount) > 0;
                 return `
                     <article class="teacher-student-card">
                         <div class="teacher-student-top">
@@ -915,13 +996,64 @@
                             <div><span>Paid</span><strong>₹${money(student.paidAmount)}</strong></div>
                             <div class="due"><span>Pending</span><strong>₹${money(student.remainingAmount)}</strong></div>
                         </div>
-                        <button class="teacher-complete-button" type="button" ${isComplete ? 'disabled' : ''}
-                            onclick="markCourseComplete(${Number(student.id)}, this)">
-                            <i class="fas ${isComplete ? 'fa-check' : 'fa-check-circle'}"></i>
-                            ${isComplete ? 'Course completed' : 'Mark course complete'}
-                        </button>
+                        <div class="teacher-student-actions">
+                            <button class="teacher-ledger-button" type="button" onclick="return showTeacherLedger(${Number(student.id)})">
+                                <i class="fas fa-receipt" aria-hidden="true"></i> View fee ledger
+                            </button>
+                            <button class="teacher-complete-button" type="button" ${isComplete || hasPendingFees ? 'disabled' : ''}
+                                onclick="return markCourseComplete(${Number(student.id)}, this)">
+                                <i class="fas ${isComplete ? 'fa-check' : hasPendingFees ? 'fa-lock' : 'fa-check-circle'}" aria-hidden="true"></i>
+                                ${isComplete ? 'Course completed' : hasPendingFees ? 'Fees pending' : 'Mark complete'}
+                            </button>
+                        </div>
                     </article>`;
             }).join('');
+        }
+
+        async function showTeacherLedger(studentId) {
+            const student = _teacherWorkspaceStudents.find(item => Number(item.id) === studentId);
+            if (!student) return;
+            const modal = document.getElementById('teacherLedgerModal');
+            const status = document.getElementById('teacherLedgerStatus');
+            const rows = document.getElementById('teacherLedgerRows');
+            document.getElementById('teacherLedgerTitle').innerHTML =
+                `<i class="fas fa-receipt" aria-hidden="true"></i> ${escapeHtml(student.name)} · Fee ledger`;
+            document.getElementById('teacherLedgerFee').textContent = `₹${money(student.totalCourseFee)}`;
+            document.getElementById('teacherLedgerPaid').textContent = `₹${money(student.paidAmount)}`;
+            document.getElementById('teacherLedgerDue').textContent = `₹${money(student.remainingAmount)}`;
+            status.textContent = 'Loading payment history…';
+            rows.innerHTML = '';
+            modal.style.display = 'flex';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/teacher/me/students/${studentId}/ledger`);
+                const result = await response.json().catch(() => []);
+                if (!response.ok) throw new Error(result.message || "Unable to load this student's fee ledger.");
+                const payments = Array.isArray(result) ? result : [];
+                status.textContent = payments.length
+                    ? `${payments.length} payment record${payments.length === 1 ? '' : 's'}`
+                    : 'No payments have been recorded for this student.';
+                rows.innerHTML = payments.map(payment => {
+                    const date = payment.paymentDate ? new Date(payment.paymentDate) : null;
+                    const formattedDate = date && !Number.isNaN(date.getTime())
+                        ? date.toLocaleDateString('en-IN') : '—';
+                    return `<tr>
+                        <td>${formattedDate}</td>
+                        <td>${escapeHtml(payment.receiptNumber || '—')}</td>
+                        <td>${escapeHtml(payment.paymentMethod || '—')}</td>
+                        <td>${escapeHtml(payment.description || 'Payment received')}</td>
+                        <td>${escapeHtml(payment.status || '—')}</td>
+                        <td>₹${money(payment.amount)}</td>
+                    </tr>`;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading assigned student fee ledger:', error);
+                status.textContent = error.message || "Unable to load this student's fee ledger.";
+            }
+        }
+
+        function closeTeacherLedger() {
+            document.getElementById('teacherLedgerModal').style.display = 'none';
         }
 
         async function markCourseComplete(studentId, button) {
@@ -935,7 +1067,10 @@
                 });
                 if (!response.ok) {
                     const result = await response.json().catch(() => ({}));
-                    throw new Error(result.message || 'Unable to update course status.');
+                    throw new Error(result.message || result.detail
+                        || (response.status === 409
+                            ? 'Course completion is unavailable while course fees are pending.'
+                            : 'Unable to update course status.'));
                 }
                 const student = _teacherWorkspaceStudents.find(item => Number(item.id) === studentId);
                 if (student) student.completed = true;
@@ -1163,6 +1298,13 @@
 
         // Load data when page loads
         document.addEventListener('DOMContentLoaded', loadTeacherPanel);
+        document.getElementById('teacherStudentSearch').addEventListener('input', renderTeacherWorkspace);
+        document.getElementById('teacherLedgerModal').addEventListener('click', event => {
+            if (event.target.id === 'teacherLedgerModal') closeTeacherLedger();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeTeacherLedger();
+        });
 
         document.getElementById('teacherSearch').addEventListener('focus', renderTeacherSuggestions);
         document.getElementById('teacherSearch').addEventListener('input', () => {

@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById(`${button.dataset.panel}-panel`).classList.add('active');
     }));
     document.getElementById('printIdCard').addEventListener('click', () => window.print());
+    document.getElementById('refreshFeeData').addEventListener('click', event =>
+        refreshStudentFees(event.currentTarget));
 
     try {
         const [profile, fees, card, certificates, announcements, reminders] = await Promise.all([
@@ -23,6 +25,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderCard(card);
         renderCertificates(certificates);
         renderUpdates(announcements, reminders);
+        try {
+            await initializeIdCardApplication(profile, card);
+        } catch (error) {
+            const status = document.getElementById('idCardApplicationStatus');
+            status.className = 'form-message error';
+            status.textContent = `Unable to load ID card application status: ${error.message}`;
+            document.getElementById('idCardApplicationForm').hidden = true;
+        }
         try {
             const certificateApplication = await get('/api/student/me/certificate-application');
             renderCertificateApplication(profile, fees, certificateApplication);
@@ -44,6 +54,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         box.textContent = error.message;
     }
 });
+
+async function refreshStudentFees(button) {
+    const status = document.getElementById('feeRefreshStatus');
+    const icon = button.querySelector('i');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    icon.classList.add('fa-spin');
+    status.textContent = 'Refreshing fee records…';
+    try {
+        const [fees, certificates] = await Promise.all([
+            get('/api/student/me/fees'),
+            get('/api/student/me/certificates')
+        ]);
+        renderFees(fees);
+        renderCertificates(certificates);
+        status.textContent = 'Fee records and course status are up to date.';
+    } catch (error) {
+        console.error('Error refreshing student fee records:', error);
+        status.textContent = error.message || 'Unable to refresh fee records.';
+    } finally {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        icon.classList.remove('fa-spin');
+    }
+}
 
 function initializeStudentTheme() {
     const savedTheme = localStorage.getItem('theme') || 'light';
@@ -103,6 +138,94 @@ function renderFees(fees) {
 function renderCard(card) {
     const photo = card.photo ? `${window.API_BASE || ''}/api/students/photo/${encodeURIComponent(card.photo)}` : '';
     document.getElementById('studentIdCard').innerHTML = `<div class="id-card-top"><div><strong>SIMT</strong><br><small>Saha Institute of Management & Technology</small></div><strong>STUDENT ID CARD</strong></div><div class="id-card-body"><div class="student-avatar">${photo ? `<img src="${photo}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="photo-image-fallback" style="display:none"><i class="fas fa-user-graduate"></i></span>` : '<i class="fas fa-user-graduate"></i>'}</div><div class="id-lines"><h2>${escapeHtml(safe(card.name))}</h2><p><b>ID:</b> ${escapeHtml(safe(card.studentId))}</p><p><b>Course:</b> ${escapeHtml(safe(card.course))}</p><p><b>Duration:</b> ${escapeHtml(safe(card.courseDuration))}</p><p><b>Admitted:</b> ${escapeHtml(safe(card.admissionDate))}</p></div></div>`;
+}
+
+async function initializeIdCardApplication(profile, card) {
+    const form = document.getElementById('idCardApplicationForm');
+    const status = document.getElementById('idCardApplicationStatus');
+    const photoInput = form.elements.photo;
+    const photoPreview = document.getElementById('idCardApplicationPhotoPreview');
+    let previewUrl = null;
+    let application = await get('/api/student/me/id-card-application');
+
+    form.elements.name.value = application?.name || profile.name || '';
+    form.elements.fathersName.value = application?.fathersName || profile.fatherName || '';
+    form.elements.dateOfBirth.value = dateForInput(application?.dateOfBirth || profile.dob);
+    form.elements.phoneNumber.value = application?.phoneNumber || profile.phoneNumber || '';
+    form.elements.address.value = application?.address || profile.address || '';
+    form.elements.batchTime.value = application?.batchTime || formatBatchTime(card);
+
+    if (application?.status === 'PENDING') {
+        status.className = 'form-message pending';
+        status.textContent = `Your application was submitted on ${new Date(application.submittedAt).toLocaleString('en-IN')} and is awaiting admin review.`;
+        form.hidden = true;
+        return;
+    }
+    if (application?.status === 'APPROVED') {
+        status.className = 'form-message success';
+        status.textContent = 'Your ID card application has been approved.';
+        form.hidden = true;
+        return;
+    }
+    if (application?.status === 'REJECTED') {
+        status.className = 'form-message error';
+        status.textContent = 'Your previous application was not approved. Update your details, upload a photo, and submit again.';
+    } else {
+        status.className = 'form-message';
+        status.textContent = 'Complete the form to submit your application for admin review.';
+    }
+    form.hidden = false;
+
+    photoInput.addEventListener('change', () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        const file = photoInput.files[0];
+        if (!file) {
+            photoPreview.hidden = true;
+            photoPreview.removeAttribute('src');
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            photoInput.value = '';
+            photoPreview.hidden = true;
+            photoPreview.removeAttribute('src');
+            setIdCardApplicationMessage('Passport-size photo must be 2 MB or smaller.', 'error');
+            return;
+        }
+        previewUrl = URL.createObjectURL(file);
+        photoPreview.src = previewUrl;
+        photoPreview.hidden = false;
+    });
+    form.addEventListener('submit', submitIdCardApplication);
+}
+
+function formatBatchTime(card) {
+    if (!card.timingStartTime || !card.timingEndTime) return '';
+    return `${String(card.timingStartTime).slice(0, 5)} - ${String(card.timingEndTime).slice(0, 5)}`;
+}
+
+async function submitIdCardApplication(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setIdCardApplicationMessage('Submitting your application…', '');
+    try {
+        const response = await fetch(`${window.API_BASE || ''}/api/student/me/id-card-application`, {
+            method: 'POST',
+            body: new FormData(form)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Unable to submit the ID card application.');
+        setIdCardApplicationMessage('Your application has been submitted and is awaiting admin review.', 'success');
+        form.hidden = true;
+    } catch (error) {
+        setIdCardApplicationMessage(error.message, 'error');
+    }
+}
+
+function setIdCardApplicationMessage(message, state) {
+    const status = document.getElementById('idCardApplicationStatus');
+    status.className = `form-message${state ? ` ${state}` : ''}`;
+    status.textContent = message;
 }
 
 function renderCertificates(data) {

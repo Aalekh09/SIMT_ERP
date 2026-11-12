@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID Card Applications - Saha ERP</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="css/certificate-applications.css">
+    <link rel="stylesheet" href="css/id-card-applications.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="api-config.js"></script>
+    <script src="js/auth.js?v=20260818-3"></script>
+</head>
+<body>
+    <div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+    <div class="main-container">
+        <aside class="side-panel" id="sidePanel">
+            <div class="sidebar-brand"><div class="sidebar-brand-icon"><i class="fas fa-graduation-cap"></i></div><div class="sidebar-brand-text"><h2>Saha ERP</h2><span>Admin Panel</span></div></div>
+            <div class="admin-section"><div class="admin-header"><img src="./uploads/teachers/d.jpg" alt="Admin" class="admin-avatar"><div class="admin-info"><h3>Admin</h3><span class="admin-role">Administrator</span></div></div></div>
+            <div class="student-section">
+                <h4>Main</h4><a href="dashboard.html" class="tab-btn"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a>
+                <h4>Students</h4><a href="index.html" class="tab-btn"><i class="fas fa-list"></i><span>List Students</span></a>
+                <a href="index.html#add-panel" class="tab-btn"><i class="fas fa-user-plus"></i><span>Add Student</span></a>
+                <a href="payments.html" class="tab-btn"><i class="fas fa-money-bill"></i><span>Payments</span></a>
+                <h4>Others</h4><a href="pages/reports.html" class="tab-btn"><i class="fas fa-chart-bar"></i><span>Reports</span></a>
+                <a href="enquiry.html" class="tab-btn"><i class="fas fa-question-circle"></i><span>Enquiries</span></a>
+                <a href="teacher-panel.html" class="tab-btn"><i class="fas fa-chalkboard-teacher"></i><span>Teacher Panel</span></a>
+                <a href="certificate.html" class="tab-btn"><i class="fas fa-certificate"></i><span>Certificates</span></a>
+                <a href="hardcopy-certificate.html" class="tab-btn"><i class="fas fa-file-alt"></i><span>Hardcopy Certificate</span></a>
+                <a href="certificate-applications.html" class="tab-btn"><i class="fas fa-inbox"></i><span>Pending Certificate</span></a>
+                <a href="id-card-applications.html" class="tab-btn active"><i class="fas fa-id-badge"></i><span>ID Card Applications</span></a>
+            </div>
+            <div class="sidebar-footer"><a href="login.html" class="sidebar-logout"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a></div>
+        </aside>
+        <main class="content-panel certificate-applications-page id-card-applications-page">
+            <header class="certificate-applications-header">
+                <div><p>Student Services</p><h1>ID Card Applications</h1><span>Review student details and passport-size photos, then approve or reject each request.</span></div>
+                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </header>
+            <div class="id-card-application-toolbar">
+                <label class="id-card-application-search"><i class="fas fa-search" aria-hidden="true"></i><input id="applicationSearch" type="search" placeholder="Search name, student ID, contact…" aria-label="Search ID card applications"></label>
+                <label class="id-card-application-filter">Status
+                    <select id="applicationStatusFilter">
+                        <option value="ALL">All applications</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                    </select>
+                </label>
+            </div>
+            <div id="applicationSummary" class="id-card-application-summary" aria-live="polite"></div>
+            <div id="applicationsMessage" class="applications-message" role="status">Loading ID card applications…</div>
+            <div class="applications-table-wrap">
+                <table class="applications-table">
+                    <thead><tr><th>Applicant</th><th>Student ID</th><th>Date of birth</th><th>Contact</th><th>Batch time</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
+                    <tbody id="applicationsTableBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <dialog id="applicationDetailsDialog" class="application-dialog id-card-application-dialog">
+        <div class="application-dialog-header"><h2>ID Card Application</h2><button type="button" id="closeApplicationDialog" aria-label="Close">&times;</button></div>
+        <div id="applicationDetailsContent"></div>
+        <div class="application-dialog-actions">
+            <button type="button" id="dialogRejectApplication" class="action-btn">Reject</button>
+            <button type="button" id="dialogApproveApplication" class="action-btn primary">Approve</button>
+        </div>
+    </dialog>
+    <script src="js/id-card-applications.js"></script>
+</body>
+</html>

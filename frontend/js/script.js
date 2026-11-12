@@ -587,6 +587,9 @@ function renderStudentRow(student, index) {
     const totalFee = parseFloat(student.totalCourseFee) || 0;
     const paidAmount = parseFloat(student.paidAmount) || 0;
     const progress = totalFee > 0 ? (paidAmount / totalFee) * 100 : 0;
+    const certificateTooltip = totalFee - paidAmount > 0
+        ? 'Pending fees — certificate locked'
+        : 'Generate certificate';
 
     const row = `
         <tr>
@@ -638,25 +641,25 @@ function renderStudentRow(student, index) {
                         ${student.completed === true ? 'Done' : 'Pending'}
                     </span>
                     <div class="action-btn-separator"></div>
-                    <button class="btn-icon-action btn-icon-view professional-view-profile-btn" data-id="${student.id}" title="View Profile">
+                    <button class="btn-icon-action btn-icon-view professional-view-profile-btn" data-id="${student.id}" data-tooltip="View student profile" aria-label="View student profile">
                         <i class="fas fa-user-circle"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-idcard professional-id-card-btn" data-id="${student.id}" title="ID Card">
+                    <button class="btn-icon-action btn-icon-idcard professional-id-card-btn" data-id="${student.id}" data-tooltip="View student ID card" aria-label="View student ID card">
                         <i class="fas fa-id-badge"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-edit edit-btn" data-id="${student.id}" title="Edit">
+                    <button class="btn-icon-action btn-icon-edit edit-btn" data-id="${student.id}" data-tooltip="Edit student details" aria-label="Edit student details">
                         <i class="fas fa-pen"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-pay payment-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-phone="${student.phoneNumber}" title="Add Payment">
+                    <button class="btn-icon-action btn-icon-pay payment-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-phone="${student.phoneNumber}" data-tooltip="Add payment" aria-label="Add payment">
                         <i class="fas fa-indian-rupee-sign"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-ledger ledger-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="Payment Ledger">
+                    <button class="btn-icon-action btn-icon-ledger ledger-btn" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-tooltip="View payment ledger" aria-label="View payment ledger">
                         <i class="fas fa-book-open"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-cert certificate-btn ${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'disabled' : ''}" data-id="${student.id}" data-name="${toUpperCase(student.name)}" title="${(parseFloat(student.totalCourseFee) || 0) - (parseFloat(student.paidAmount) || 0) > 0 ? 'Fee pending — Certificate locked' : 'Generate Certificate'}">
+                    <button class="btn-icon-action btn-icon-cert certificate-btn ${totalFee - paidAmount > 0 ? 'disabled' : ''}" data-id="${student.id}" data-name="${toUpperCase(student.name)}" data-tooltip="${certificateTooltip}" aria-label="${certificateTooltip}">
                         <i class="fas fa-certificate"></i>
                     </button>
-                    <button class="btn-icon-action btn-icon-delete delete-btn" data-id="${student.id}" title="Delete">
+                    <button class="btn-icon-action btn-icon-delete delete-btn" data-id="${student.id}" data-tooltip="Delete student" aria-label="Delete student">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </div>
@@ -670,6 +673,69 @@ function renderStudentRow(student, index) {
     }, 0);
 
     return row;
+}
+
+function initializeStudentActionTooltips() {
+    if (document.getElementById('studentActionTooltip')) return;
+    const tooltip = document.createElement('div');
+    tooltip.id = 'studentActionTooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tooltip);
+    let activeButton = null;
+
+    const hideTooltip = () => {
+        if (activeButton) activeButton.removeAttribute('aria-describedby');
+        activeButton = null;
+        tooltip.classList.remove('visible');
+    };
+    const showTooltip = button => {
+        if (activeButton === button) return;
+        hideTooltip();
+        if (!button.dataset.tooltip) return;
+        activeButton = button;
+        activeButton.setAttribute('aria-describedby', tooltip.id);
+        tooltip.textContent = button.dataset.tooltip;
+        tooltip.dataset.placement = 'above';
+        tooltip.classList.add('visible');
+
+        const buttonRect = button.getBoundingClientRect();
+        const tooltipRect = tooltip.getBoundingClientRect();
+        const horizontalPadding = 8;
+        const center = Math.min(
+            Math.max(buttonRect.left + buttonRect.width / 2, tooltipRect.width / 2 + horizontalPadding),
+            window.innerWidth - tooltipRect.width / 2 - horizontalPadding
+        );
+        const showBelow = buttonRect.top < tooltipRect.height + 12;
+        tooltip.dataset.placement = showBelow ? 'below' : 'above';
+        tooltip.style.left = `${center}px`;
+        tooltip.style.top = `${showBelow ? buttonRect.bottom + 8 : buttonRect.top - tooltipRect.height - 8}px`;
+    };
+    const actionButtonFrom = target => target instanceof Element
+        ? target.closest('#studentsTable .btn-icon-action[data-tooltip]')
+        : null;
+
+    document.addEventListener('pointerover', event => {
+        const button = actionButtonFrom(event.target);
+        if (button) showTooltip(button);
+    });
+    document.addEventListener('pointerout', event => {
+        if (activeButton && !activeButton.contains(event.relatedTarget)) hideTooltip();
+    });
+    document.addEventListener('focusin', event => {
+        const button = actionButtonFrom(event.target);
+        if (button) showTooltip(button);
+    });
+    document.addEventListener('focusout', event => {
+        if (activeButton && !activeButton.contains(event.relatedTarget)) hideTooltip();
+    });
+    window.addEventListener('resize', hideTooltip);
+    window.addEventListener('scroll', hideTooltip, true);
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeStudentActionTooltips);
+} else {
+    initializeStudentActionTooltips();
 }
 
 // Attach event listeners to student row buttons

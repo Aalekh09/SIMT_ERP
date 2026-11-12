@@ -25,6 +25,7 @@
                 <button type="button" class="active" data-panel="profile"><i class="fas fa-user-circle"></i><span>My Profile</span></button>
                 <button type="button" data-panel="fees"><i class="fas fa-wallet"></i><span>Fees & Payments</span></button>
                 <button type="button" data-panel="id-card"><i class="fas fa-id-card"></i><span>Student ID Card</span></button>
+                <button type="button" data-panel="id-card-application"><i class="fas fa-id-badge"></i><span>Apply for ID Card</span></button>
                 <button type="button" data-panel="certificates"><i class="fas fa-award"></i><span>Certificates</span></button>
                 <button type="button" data-panel="updates"><i class="fas fa-bell"></i><span>Updates</span></button>
             </nav>
@@ -53,7 +54,14 @@
             </section>
 
             <section id="fees-panel" class="student-panel">
-                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-wallet"></i></span><div><h2>Fees & Payments</h2><p>Course fees, balance and payment history</p></div></div>
+                <div class="panel-heading">
+                    <span class="panel-heading-icon"><i class="fas fa-wallet"></i></span>
+                    <div><h2>Fees & Payments</h2><p>Course fees, balance and payment history</p></div>
+                    <span id="feeRefreshStatus" class="fee-refresh-status" role="status" aria-live="polite"></span>
+                    <button type="button" id="refreshFeeData" class="fee-refresh-button">
+                        <i class="fas fa-rotate-right" aria-hidden="true"></i> Refresh
+                    </button>
+                </div>
                 <div id="feeSummary" class="fee-summary loading-card">Loading fees…</div>
                 <div class="payment-table-wrap"><table class="payment-table"><thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th>Status</th><th>Amount</th><th>Download</th></tr></thead><tbody id="paymentHistory"></tbody></table></div>
             </section>
@@ -62,6 +70,29 @@
                 <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-id-card"></i></span><div><h2>Student ID Card</h2><p>Your official institute identification</p></div></div>
                 <div id="studentIdCard" class="student-id-card loading-card">Loading ID card…</div>
                 <button type="button" id="printIdCard" class="print-id-card"><i class="fas fa-print"></i> Print ID Card</button>
+            </section>
+
+            <section id="id-card-application-panel" class="student-panel">
+                <div class="panel-heading"><span class="panel-heading-icon"><i class="fas fa-id-badge"></i></span><div><h2>Apply for an ID Card</h2><p>Confirm your details and upload a passport-size photo</p></div></div>
+                <section class="certificate-application-card id-card-application-card">
+                    <div class="certificate-application-heading">
+                        <div><h3>Student ID Card Application</h3><p>Your submitted details and photo will be sent to the administration for review.</p></div>
+                    </div>
+                    <div id="idCardApplicationStatus" class="form-message" role="status" aria-live="polite">Loading application status…</div>
+                    <form id="idCardApplicationForm" class="certificate-application-form" hidden>
+                        <div class="certificate-application-fields">
+                            <label>Student name<input type="text" name="name" required maxlength="150" autocomplete="name"></label>
+                            <label>Father's name<input type="text" name="fathersName" required maxlength="150"></label>
+                            <label>Date of birth<input type="date" name="dateOfBirth" required></label>
+                            <label>Contact number<input type="tel" name="phoneNumber" required maxlength="30" autocomplete="tel"></label>
+                            <label>Batch time<input type="text" name="batchTime" required maxlength="100" placeholder="For example, 9:00 AM - 11:00 AM"></label>
+                            <label class="certificate-address-field">Address<textarea name="address" required rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
+                            <label>Passport-size photo (JPG or PNG, max 2 MB)<input type="file" name="photo" accept="image/jpeg,image/png" required></label>
+                        </div>
+                        <img id="idCardApplicationPhotoPreview" class="certificate-application-photo-preview" alt="Selected passport-size photo preview" hidden>
+                        <button type="submit" class="print-id-card"><i class="fas fa-paper-plane"></i> Submit ID Card Application</button>
+                    </form>
+                </section>
             </section>
 
             <section id="certificates-panel" class="student-panel">

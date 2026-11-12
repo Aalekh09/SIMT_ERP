@@ -48,7 +48,7 @@ public class StudentService {
     @Transactional
     public List<Student> getAllStudents() {
         List<Student> students = studentRepository.findAll();
-        applyAutomaticCompletion(students);
+        reconcileCompletionStatus(students);
         // Timing belongs to the assigned batch. Expose it on each student so
         // report tables and filters can use one consistent API response.
         Map<Long, Batch> batchByStudentId = new java.util.HashMap<>();
@@ -206,6 +206,7 @@ public class StudentService {
         return false;
     }
 
+    @Transactional
     public Student updateStudent(Long id, Student studentDetails) {
         Student student = getStudentById(id);
         student.setName(studentDetails.getName());
@@ -224,15 +225,22 @@ public class StudentService {
         // Editing profile/course details must not erase the student's payment history.
         // saveStudent recalculates the remaining amount from the preserved paid amount.
         student.setAdmissionDate(studentDetails.getAdmissionDate());
-        return saveStudent(student);
+        Student updatedStudent = saveStudent(student);
+        reconcileCompletionStatus(List.of(updatedStudent));
+        return updatedStudent;
     }
 
     @Transactional
     public Student updateCompletionStatus(Long id, boolean completed) {
         Student student = getStudentById(id);
+        if (completed && (student.getRemainingAmount() == null
+                || student.getRemainingAmount().signum() > 0)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "Course completion is unavailable while course fees are pending");
+        }
         student.setCompleted(completed);
         student.setCompletionDate(completed ? java.time.LocalDate.now() : null);
-        // A manual untick is an intentional override of automatic duration completion.
         student.setCompletionManuallySet(true);
         return studentRepository.save(student);
     }
@@ -252,24 +260,44 @@ public class StudentService {
         return !today.isBefore(expectedEnd);
     }
 
-    private void applyAutomaticCompletion(List<Student> students) {
+    private void reconcileCompletionStatus(List<Student> students) {
         java.time.LocalDate today = java.time.LocalDate.now();
-        List<Student> newlyCompleted = students.stream()
-            .filter(student -> !Boolean.TRUE.equals(student.getCompletionManuallySet()))
-            .filter(student -> !Boolean.TRUE.equals(student.getCompleted()))
-            .filter(student -> courseDurationExceeded(student, today))
-            .peek(student -> {
+        List<Student> changedStudents = new java.util.ArrayList<>();
+        for (Student student : students) {
+            boolean feesCleared = student.getRemainingAmount() != null
+                    && student.getRemainingAmount().signum() <= 0;
+            if (!feesCleared) {
+                if (Boolean.TRUE.equals(student.getCompleted())) {
+                    student.setCompleted(false);
+                    student.setCompletionDate(null);
+                    // Re-evaluate duration-based completion after the fees are cleared.
+                    student.setCompletionManuallySet(false);
+                    changedStudents.add(student);
+                }
+                continue;
+            }
+            if (!Boolean.TRUE.equals(student.getCompletionManuallySet())
+                    && !Boolean.TRUE.equals(student.getCompleted())
+                    && courseDurationExceeded(student, today)) {
                 student.setCompleted(true);
                 student.setCompletionDate(today);
-            })
-            .toList();
+                changedStudents.add(student);
+            }
+        }
 
-        // Flush all automatic status changes as one transactional batch. Saving
+        // Flush all completion status changes as one transactional batch. Saving
         // each student separately made the students/dashboard APIs time out on
         // a remote PostgreSQL database when many old records were imported.
-        if (!newlyCompleted.isEmpty()) {
-            studentRepository.saveAll(newlyCompleted);
+        if (!changedStudents.isEmpty()) {
+            studentRepository.saveAll(changedStudents);
         }
+    }
+
+    @Transactional
+    public Student refreshCompletionStatus(Long studentId) {
+        Student student = getStudentById(studentId);
+        reconcileCompletionStatus(List.of(student));
+        return student;
     }
 
     public Student updateStudentPhoto(Long id, String filename) {
@@ -358,7 +386,10 @@ public class StudentService {
         return studentRepository.save(student);
     }
 
+    @Transactional
     public List<Student> getStudentsByTeacher(Teacher teacher) {
-        return studentRepository.findByTeacher(teacher);
+        List<Student> students = studentRepository.findByTeacher(teacher);
+        reconcileCompletionStatus(students);
+        return students;
     }
 }
