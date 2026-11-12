@@ -188,6 +188,11 @@ class AuthenticationAuthorizationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"completed\":true}"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/students/" + studentId + "/complete")
+                        .header("Authorization", "Bearer " + teacherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"completed\":false}"))
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/teacher/me/students/" + studentId + "/ledger")
                         .header("Authorization", "Bearer " + otherTeacherToken))
                 .andExpect(status().isForbidden());
@@ -195,7 +200,14 @@ class AuthenticationAuthorizationTests {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"completed\":false}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(false));
+        mockMvc.perform(patch("/api/students/" + studentId + "/complete")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"completed\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.completed").value(true));
         mockMvc.perform(get("/api/teacher/me/students").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isForbidden());
     }
