@@ -40,4 +40,21 @@ class DatabaseConfigTests {
             assertEquals("configured-password", dataSource.getPassword());
         }
     }
+
+    @Test
+    void databaseUrlTakesPrecedenceOverStaleJdbcDatabaseUrl() {
+        DataSourceProperties properties = new DataSourceProperties();
+        properties.setUsername("fallback-user");
+        properties.setPassword("fallback-password");
+
+        try (HikariDataSource dataSource = (HikariDataSource) new DatabaseConfig().dataSource(
+                properties,
+                "jdbc:postgresql://old.example/old_database",
+                "postgresql://new-user:new-password@new.example/new_database?sslmode=require")) {
+            assertEquals("jdbc:postgresql://new.example/new_database?sslmode=require",
+                    dataSource.getJdbcUrl());
+            assertEquals("new-user", dataSource.getUsername());
+            assertEquals("new-password", dataSource.getPassword());
+        }
+    }
 }

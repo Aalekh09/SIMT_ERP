@@ -22,10 +22,10 @@ public class DatabaseConfig {
             @Value("${JDBC_DATABASE_URL:}") String jdbcDatabaseUrl,
             @Value("${DATABASE_URL:}") String databaseUrl) {
 
-        String configuredUrl = StringUtils.hasText(jdbcDatabaseUrl)
-                ? jdbcDatabaseUrl
-                : StringUtils.hasText(databaseUrl)
-                        ? databaseUrl
+        String configuredUrl = StringUtils.hasText(databaseUrl)
+                ? databaseUrl
+                : StringUtils.hasText(jdbcDatabaseUrl)
+                        ? jdbcDatabaseUrl
                         : properties.getUrl();
 
         if (!StringUtils.hasText(configuredUrl)) {
