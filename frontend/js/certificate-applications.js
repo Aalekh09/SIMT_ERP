@@ -1,11 +1,13 @@
 const applicationsEndpoint = `${window.API_BASE || ''}/api/admin/certificate-applications`;
 const applicationsBody = document.getElementById('applicationsTableBody');
 const applicationsMessage = document.getElementById('applicationsMessage');
+const applicationSummary = document.getElementById('applicationSummary');
 const detailsDialog = document.getElementById('applicationDetailsDialog');
 let applications = [];
 let selectedApplicationId = null;
 
 document.getElementById('refreshApplications').addEventListener('click', loadApplications);
+document.getElementById('applicationSearch').addEventListener('input', renderApplications);
 document.getElementById('closeApplicationDialog').addEventListener('click', () => detailsDialog.close());
 document.getElementById('dialogGenerateCertificate').addEventListener('click', () => {
     const application = applications.find(item => item.id === selectedApplicationId);
@@ -27,28 +29,43 @@ async function loadApplications() {
         const response = await fetch(applicationsEndpoint);
         const result = await response.json().catch(() => []);
         if (!response.ok) throw new Error(result.message || 'Unable to load pending certificate applications.');
+        if (!Array.isArray(result)) throw new Error('The certificate applications response was not a list.');
         applications = result;
-        applicationsBody.innerHTML = applications.map(application => `
-            <tr>
-                <td>${escapeHtml(application.name)}</td>
-                <td>${escapeHtml(application.studentCode || application.studentId)}</td>
-                <td>${escapeHtml(application.course)}</td>
-                <td>${escapeHtml(application.phoneNumber)}</td>
-                <td>${application.remainingAmount === null || application.remainingAmount === undefined ? 'Not available' : escapeHtml(`₹${Number(application.remainingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`)}</td>
-                <td>${escapeHtml(formatDate(application.submittedAt))}</td>
-                <td class="application-actions">
-                    <button type="button" data-action="details" data-application-id="${application.id}"><i class="fas fa-eye"></i> Details</button>
-                    <button type="button" class="primary" data-action="generate" data-application-id="${application.id}" ${application.remainingAmount === null || application.remainingAmount === undefined || Number(application.remainingAmount) !== 0 ? 'disabled title="Fee balance must be zero"' : ''}><i class="fas fa-file-alt"></i> Generate</button>
-                </td>
-            </tr>`).join('');
+        renderApplications();
         applicationsMessage.textContent = applications.length
-            ? `${applications.length} pending application${applications.length === 1 ? '' : 's'}.`
+            ? `${applications.length} pending application${applications.length === 1 ? '' : 's'} ready for review.`
             : 'There are no pending certificate applications.';
     } catch (error) {
         applicationsMessage.className = 'applications-message error';
         applicationsMessage.textContent = error.message;
+        applications = [];
         applicationsBody.replaceChildren();
+        applicationSummary.replaceChildren();
     }
+}
+
+function renderApplications() {
+    const search = document.getElementById('applicationSearch').value.trim().toLowerCase();
+    const filtered = applications.filter(application => [
+        application.name, application.fathersName, application.studentCode, application.studentId,
+        application.course, application.phoneNumber
+    ].join(' ').toLowerCase().includes(search));
+    applicationSummary.innerHTML = `<span>Pending applications <strong>${applications.length}</strong></span><span>Showing <strong>${filtered.length}</strong></span>`;
+    applicationsBody.innerHTML = filtered.length ? filtered.map(application => `
+            <tr>
+                <td><strong>${escapeHtml(application.name)}</strong><br><small>Father: ${escapeHtml(application.fathersName)}</small></td>
+                <td>${escapeHtml(application.studentCode || application.studentId)}</td>
+                <td>${escapeHtml(application.course)}</td>
+                <td>${escapeHtml(application.phoneNumber)}</td>
+                <td>${application.remainingAmount === null || application.remainingAmount === undefined ? 'Not available' : escapeHtml(`₹${Number(application.remainingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`)}</td>
+                <td><span class="application-status">Pending review</span></td>
+                <td>${escapeHtml(formatDate(application.submittedAt))}</td>
+                <td class="application-actions">
+                    <button type="button" data-action="details" data-application-id="${application.id}" aria-label="View application details"><i class="fas fa-eye"></i> Details</button>
+                    <button type="button" class="primary" data-action="generate" data-application-id="${application.id}" aria-label="Generate certificate for ${escapeHtml(application.name)}" ${application.remainingAmount === null || application.remainingAmount === undefined || Number(application.remainingAmount) !== 0 ? 'disabled title="Fee balance must be zero"' : ''}><i class="fas fa-file-alt"></i> Generate</button>
+                </td>
+            </tr>`).join('')
+        : `<tr><td colspan="8">${applications.length ? 'No pending applications match your search.' : 'No pending certificate applications.'}</td></tr>`;
 }
 
 async function showApplicationDetails(application) {

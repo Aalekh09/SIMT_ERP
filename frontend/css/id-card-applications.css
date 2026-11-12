@@ -4,8 +4,7 @@
 .id-card-application-search input { width:100%; border:0; outline:0; color:var(--text-primary); background:transparent; font:inherit; font-size:.82rem; }
 .id-card-application-filter { display:flex; align-items:center; gap:8px; color:var(--text-secondary); font-size:.78rem; }
 .id-card-application-filter select { min-height:40px; padding:0 10px; border:1px solid var(--border-color); border-radius:9px; color:var(--text-primary); background:var(--surface-color); font:inherit; }
-.id-card-application-summary { display:flex; flex-wrap:wrap; gap:9px; margin:0 0 14px; }
-.id-card-application-summary span { padding:7px 10px; border:1px solid var(--border-color); border-radius:20px; color:var(--text-secondary); background:var(--surface-color); font-size:.72rem; }
+.id-card-application-summary { gap:9px; }
 .application-status { display:inline-flex; padding:5px 9px; border-radius:20px; font-size:.68rem; font-weight:700; }
 .application-status.pending { color:#92400e; background:#fef3c7; }
 .application-status.approved { color:#047857; background:#d1fae5; }

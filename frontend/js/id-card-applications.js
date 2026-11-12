@@ -40,6 +40,7 @@ async function loadApplications() {
     } catch (error) {
         applicationsMessage.className = 'applications-message error';
         applicationsMessage.textContent = error.message;
+        applications = [];
         applicationsBody.replaceChildren();
         document.getElementById('applicationSummary').replaceChildren();
     }

@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ID Card Applications - Saha ERP</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="css/certificate-applications.css">
-    <link rel="stylesheet" href="css/id-card-applications.css">
+    <link rel="stylesheet" href="styles.css?v=20261112-2">
+    <link rel="stylesheet" href="css/certificate-applications.css?v=20261112-2">
+    <link rel="stylesheet" href="css/id-card-applications.css?v=20261112-2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="api-config.js"></script>
     <script src="js/auth.js?v=20260818-3"></script>
@@ -35,8 +35,12 @@
         </aside>
         <main class="content-panel certificate-applications-page id-card-applications-page">
             <header class="certificate-applications-header">
-                <div><p>Student Services</p><h1>ID Card Applications</h1><span>Review student details and passport-size photos, then approve or reject each request.</span></div>
-                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+                <div class="applications-header-copy">
+                    <span class="applications-eyebrow"><i class="fas fa-id-badge"></i> STUDENT SERVICES</span>
+                    <h1>ID Card Applications</h1>
+                    <p>Review student details and passport-size photos, then approve or reject each request.</p>
+                </div>
+                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-rotate-right"></i> Refresh</button>
             </header>
             <div class="id-card-application-toolbar">
                 <label class="id-card-application-search"><i class="fas fa-search" aria-hidden="true"></i><input id="applicationSearch" type="search" placeholder="Search name, student ID, contact…" aria-label="Search ID card applications"></label>
@@ -49,8 +53,8 @@
                     </select>
                 </label>
             </div>
-            <div id="applicationSummary" class="id-card-application-summary" aria-live="polite"></div>
-            <div id="applicationsMessage" class="applications-message" role="status">Loading ID card applications…</div>
+            <div id="applicationSummary" class="applications-summary id-card-application-summary" aria-live="polite"></div>
+            <div id="applicationsMessage" class="applications-message" role="status" aria-live="polite">Loading ID card applications…</div>
             <div class="applications-table-wrap">
                 <table class="applications-table">
                     <thead><tr><th>Applicant</th><th>Student ID</th><th>Date of birth</th><th>Contact</th><th>Batch time</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
@@ -67,6 +71,6 @@
             <button type="button" id="dialogApproveApplication" class="action-btn primary">Approve</button>
         </div>
     </dialog>
-    <script src="js/id-card-applications.js"></script>
+    <script src="js/id-card-applications.js?v=20261112-2"></script>
 </body>
 </html>

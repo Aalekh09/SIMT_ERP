@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pending Certificate Applications - Saha ERP</title>
+    <title>Pending Certificate Applications | Saha ERP</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="css/certificate-applications.css">
+    <link rel="stylesheet" href="styles.css?v=20261112-2">
+    <link rel="stylesheet" href="css/certificate-applications.css?v=20261112-2">
+    <link rel="stylesheet" href="css/id-card-applications.css?v=20261112-2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="api-config.js"></script>
     <script src="js/auth.js?v=20260818-3"></script>
@@ -34,13 +35,21 @@
         </aside>
         <main class="content-panel certificate-applications-page">
             <header class="certificate-applications-header">
-                <div><p>Certificate Management</p><h1>Pending Certificate Applications</h1><span>Review student details and documents before generating hardcopy certificates.</span></div>
-                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+                <div class="applications-header-copy">
+                    <span class="applications-eyebrow"><i class="fas fa-certificate"></i> CERTIFICATE MANAGEMENT</span>
+                    <h1>Pending Certificate Applications</h1>
+                    <p>Review student details and documents before generating hardcopy certificates.</p>
+                </div>
+                <button type="button" id="refreshApplications" class="action-btn"><i class="fas fa-rotate-right"></i> Refresh</button>
             </header>
-            <div id="applicationsMessage" class="applications-message" role="status">Loading pending applications…</div>
+            <div class="id-card-application-toolbar">
+                <label class="id-card-application-search"><i class="fas fa-search" aria-hidden="true"></i><input id="applicationSearch" type="search" placeholder="Search name, student ID, course, or contact…" aria-label="Search pending certificate applications"></label>
+            </div>
+            <div id="applicationSummary" class="applications-summary" aria-live="polite"></div>
+            <div id="applicationsMessage" class="applications-message" role="status" aria-live="polite">Loading pending applications…</div>
             <div class="applications-table-wrap">
                 <table class="applications-table">
-                    <thead><tr><th>Student</th><th>Student ID</th><th>Course</th><th>Phone</th><th>Fee Balance</th><th>Submitted</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Student</th><th>Student ID</th><th>Course</th><th>Contact</th><th>Fee balance</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
                     <tbody id="applicationsTableBody"></tbody>
                 </table>
             </div>
@@ -51,6 +60,6 @@
         <div id="applicationDetailsContent"></div>
         <div class="application-dialog-actions"><button type="button" id="dialogGenerateCertificate" class="action-btn primary">Generate Hardcopy Certificate</button></div>
     </dialog>
-    <script src="js/certificate-applications.js"></script>
+    <script src="js/certificate-applications.js?v=20261112-2"></script>
 </body>
 </html>

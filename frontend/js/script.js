@@ -718,6 +718,10 @@ function initializeStudentActionTooltips() {
         const button = actionButtonFrom(event.target);
         if (button) showTooltip(button);
     });
+    document.addEventListener('pointermove', event => {
+        const button = actionButtonFrom(event.target);
+        if (button && button !== activeButton) showTooltip(button);
+    });
     document.addEventListener('pointerout', event => {
         if (activeButton && !activeButton.contains(event.relatedTarget)) hideTooltip();
     });
@@ -730,6 +734,10 @@ function initializeStudentActionTooltips() {
     });
     window.addEventListener('resize', hideTooltip);
     window.addEventListener('scroll', hideTooltip, true);
+    const studentRows = document.querySelector('#studentsTable tbody');
+    if (studentRows) {
+        new MutationObserver(hideTooltip).observe(studentRows, { childList: true, subtree: true });
+    }
 }
 
 if (document.readyState === 'loading') {

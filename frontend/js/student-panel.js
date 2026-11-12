@@ -25,14 +25,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderCard(card);
         renderCertificates(certificates);
         renderUpdates(announcements, reminders);
-        try {
-            await initializeIdCardApplication(profile, card);
-        } catch (error) {
+        initializeIdCardApplication(profile, card).catch(error => {
             const status = document.getElementById('idCardApplicationStatus');
             status.className = 'form-message error';
             status.textContent = `Unable to load ID card application status: ${error.message}`;
-            document.getElementById('idCardApplicationForm').hidden = true;
-        }
+            document.getElementById('idCardApplicationForm').hidden = false;
+        });
         try {
             const certificateApplication = await get('/api/student/me/certificate-application');
             renderCertificateApplication(profile, fees, certificateApplication);
@@ -96,11 +94,21 @@ function initializeStudentTheme() {
     });
 }
 
-async function get(path) {
-    const response = await fetch(`${window.API_BASE || ''}${path}`);
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.message || 'Unable to load student information');
-    return body;
+async function get(path, { timeoutMs } = {}) {
+    const controller = timeoutMs ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const response = await fetch(`${window.API_BASE || ''}${path}`,
+            controller ? { signal: controller.signal } : undefined);
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.message || 'Unable to load student information');
+        return body;
+    } catch (error) {
+        if (controller?.signal.aborted) throw new Error('The request timed out. Please try again.');
+        throw error;
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+    }
 }
 
 const safe = value => value === null || value === undefined || value === '' ? '\u2014' : String(value);
@@ -145,36 +153,18 @@ async function initializeIdCardApplication(profile, card) {
     const status = document.getElementById('idCardApplicationStatus');
     const photoInput = form.elements.photo;
     const photoPreview = document.getElementById('idCardApplicationPhotoPreview');
+    const submitButton = form.querySelector('button[type="submit"]');
     let previewUrl = null;
-    let application = await get('/api/student/me/id-card-application');
-
-    form.elements.name.value = application?.name || profile.name || '';
-    form.elements.fathersName.value = application?.fathersName || profile.fatherName || '';
-    form.elements.dateOfBirth.value = dateForInput(application?.dateOfBirth || profile.dob);
-    form.elements.phoneNumber.value = application?.phoneNumber || profile.phoneNumber || '';
-    form.elements.address.value = application?.address || profile.address || '';
-    form.elements.batchTime.value = application?.batchTime || formatBatchTime(card);
-
-    if (application?.status === 'PENDING') {
-        status.className = 'form-message pending';
-        status.textContent = `Your application was submitted on ${new Date(application.submittedAt).toLocaleString('en-IN')} and is awaiting admin review.`;
-        form.hidden = true;
-        return;
-    }
-    if (application?.status === 'APPROVED') {
-        status.className = 'form-message success';
-        status.textContent = 'Your ID card application has been approved.';
-        form.hidden = true;
-        return;
-    }
-    if (application?.status === 'REJECTED') {
-        status.className = 'form-message error';
-        status.textContent = 'Your previous application was not approved. Update your details, upload a photo, and submit again.';
-    } else {
-        status.className = 'form-message';
-        status.textContent = 'Complete the form to submit your application for admin review.';
-    }
+    form.elements.name.value = profile.name || '';
+    form.elements.fathersName.value = profile.fatherName || '';
+    form.elements.dateOfBirth.value = dateForInput(profile.dob);
+    form.elements.phoneNumber.value = profile.phoneNumber || '';
+    form.elements.address.value = profile.address || '';
+    form.elements.batchTime.value = formatBatchTime(card);
     form.hidden = false;
+    submitButton.disabled = true;
+    status.className = 'form-message';
+    status.textContent = 'Checking your application status…';
 
     photoInput.addEventListener('change', () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -197,6 +187,40 @@ async function initializeIdCardApplication(profile, card) {
         photoPreview.hidden = false;
     });
     form.addEventListener('submit', submitIdCardApplication);
+
+    let application;
+    try {
+        application = await get('/api/student/me/id-card-application', { timeoutMs: 8000 });
+    } finally {
+        submitButton.disabled = false;
+    }
+
+    form.elements.name.value = application?.name || form.elements.name.value;
+    form.elements.fathersName.value = application?.fathersName || form.elements.fathersName.value;
+    form.elements.dateOfBirth.value = dateForInput(application?.dateOfBirth || form.elements.dateOfBirth.value);
+    form.elements.phoneNumber.value = application?.phoneNumber || form.elements.phoneNumber.value;
+    form.elements.address.value = application?.address || form.elements.address.value;
+    form.elements.batchTime.value = application?.batchTime || form.elements.batchTime.value;
+    if (application?.status === 'PENDING') {
+        status.className = 'form-message pending';
+        status.textContent = `Your application was submitted on ${new Date(application.submittedAt).toLocaleString('en-IN')} and is awaiting admin review.`;
+        form.hidden = true;
+        return;
+    }
+    if (application?.status === 'APPROVED') {
+        status.className = 'form-message success';
+        status.textContent = 'Your ID card application has been approved.';
+        form.hidden = true;
+        return;
+    }
+    if (application?.status === 'REJECTED') {
+        status.className = 'form-message error';
+        status.textContent = 'Your previous application was not approved. Update your details, upload a photo, and submit again.';
+    } else {
+        status.className = 'form-message';
+        status.textContent = 'Complete the form to submit your application for admin review.';
+    }
+    form.hidden = false;
 }
 
 function formatBatchTime(card) {
