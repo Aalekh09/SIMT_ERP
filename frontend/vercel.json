@@ -1,9 +1,9 @@
 {
   "version": 2,
   "routes": [
-    { "src": "/api/(.*)", "dest": "https://simt-erp.onrender.com/api/$1" },
-    { "src": "/uploads/documents/(.*)", "dest": "https://simt-erp.onrender.com/uploads/documents/$1" },
-    { "src": "/uploads/certificates/(.*)", "dest": "https://simt-erp.onrender.com/uploads/certificates/$1" },
+    { "src": "/api/(.*)", "dest": "https://simt-erp-1-new.onrender.com/api/$1" },
+    { "src": "/uploads/documents/(.*)", "dest": "https://simt-erp-1-new.onrender.com/uploads/documents/$1" },
+    { "src": "/uploads/certificates/(.*)", "dest": "https://simt-erp-1-new.onrender.com/uploads/certificates/$1" },
     { "src": "/(.*)", "dest": "/$1" }
   ]
 }
